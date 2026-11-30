@@ -52,7 +52,7 @@ def purgar_emails_de_convites(
         )
         .values(email="")
     )
-    return int(session.execute(stmt).rowcount or 0)
+    return max(0, int(session.execute(stmt).rowcount or 0))
 
 
 def purgar_expiradas(

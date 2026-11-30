@@ -150,3 +150,48 @@ def test_purgar_emails_de_convites_rejeita_datetime_sem_fuso(
 
     with pytest.raises(ValueError):
         purgar_emails_de_convites(db_session, empresa.id, datetime(2026, 1, 1))
+
+
+def test_purgar_emails_de_convites_isola_entre_empresas(db_session: Session) -> None:
+    """O escopo da purga é a empresa informada; convites de outras ficam intactos."""
+    alvo = _empresa(db_session, "Alvo")
+    outra = _empresa(db_session, "Outra")
+    convite_alvo = _convite(db_session, alvo.id, expira_em=_PASTADO)
+    convite_outra = _convite(db_session, outra.id, expira_em=_PASTADO)
+
+    removidos = purgar_emails_de_convites(db_session, alvo.id, datetime.now(UTC))
+
+    assert removidos == 1
+    emails = _emails_de_convites(db_session)
+    assert emails[convite_alvo.id] == ""
+    assert emails[convite_outra.id] == "convidado@x.com"
+
+
+def test_excecao_inesperada_propaga_e_nada_e_commitado(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Falha não prevista interrompe a rotina sem commit parcial (fail-closed).
+
+    Diferente do guard de prazo inválido (recusa por empresa, lote segue), um
+    erro inesperado interrompe o lote inteiro: a exceção sobe e o ``commit``
+    final nunca executa — rollback devolve todas as purgas do lote.
+    """
+    empresa = _empresa(db_session, "A")
+    _conversa_antiga(db_session, empresa.id)
+    convite = _convite(db_session, empresa.id, expira_em=_PASTADO)
+
+    def falha_inesperada(
+        self: ConversationRepository, empresa_id: UUID, limite: datetime
+    ) -> int:
+        raise RuntimeError("falha simulada na purga de conversas")
+
+    monkeypatch.setattr(ConversationRepository, "purgar_expiradas", falha_inesperada)
+
+    with pytest.raises(RuntimeError):
+        purgar_expiradas(db_session, settings=Settings(_env_file=None))
+
+    db_session.rollback()
+    emails = _emails_de_convites(db_session)
+    assert emails[convite.id] == "convidado@x.com"
+    assert len(ConversationRepository(db_session).list(empresa.id)) == 1

@@ -78,9 +78,13 @@ def _regras(politica: PoliticaRedacao) -> tuple[tuple[str, re.Pattern[str], str]
     """Monta a sequência de redação com categoria, padrão e marcador.
 
     A ordem é fixa: e-mail primeiro (o ``@`` o torna disjunto das demais);
-    documento antes de telefone (os dois compartilham dígitos pontuados — um
-    CPF mascarado vira ``[DOCUMENTO]``, nunca ``[TELEFONE]``); CNPJ antes de
-    CPF remove a ambiguidade entre as máscaras; o restante segue como antes.
+    documento antes de telefone — a única ordem com efeito discriminado por
+    teste (``test_telefone_sem_mascara_de_onze_digitos_vira_documento``: os
+    dois compartilham dígitos, e o primeiro padrão que casa consome o trecho).
+    CNPJ antes de CPF é defesa de documentação, não mecanismo: as máscaras
+    são disjuntas pelas fronteiras ``\b`` das duas regex (o CPF nunca casa no
+    meio do run de 14 dígitos do CNPJ), logo nenhum comportamento depende
+    dessa ordem. O restante segue como antes.
     """
     return (
         (CATEGORIA_EMAIL, _EMAIL, politica.marcador_email),

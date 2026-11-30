@@ -31,14 +31,17 @@ com números no domínio poderia colidir com a cauda de outro padrão; aplicá-l
 primeiro elimina a classe de problema. `CNPJ` vem antes de `CPF` porque os dois
 compartilham a forma pontuada e o CNPJ tem 14 dígitos contra 11 do CPF: a regex
 de CPF (`\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b`) nunca casa no meio de um run de
-dígitos (o `\b` final exige fronteira), mas a ordem explícita CNPJ→CPF remove a
-dependência dessa propriedade sutil. Documento antes de telefone é a decisão
-com consequência de produto visível: os padrões compartilham dígitos, e a
-redação é um pipeline de substituições — o primeiro padrão que casa consome o
-trecho. O discriminante `test_cpf_nao_e_capturado_como_telefone` prova a
-propriedade por **categoria** (e não por ausência de redação), e o revert
-empírico contra a base (`1cee0af`) confirmou que ele fica vermelho sem a
-mudança.
+dígitos (o `\b` final exige fronteira). A ordem CNPJ→CPF é **defesa de
+documentação, não mecanismo exercido**: as duas máscaras são disjuntas pela
+propriedade do `\b`, e nenhum teste discrimina essa ordem — ambos os padrões
+produzem `[DOCUMENTO]`, de modo que `test_cnpj_nao_e_capturado_como_cpf` passa
+independentemente dela. A ordem com consequência comportamental provada é
+**documento antes de telefone**: os padrões compartilham dígitos, a redação é
+um pipeline de substituições e o primeiro padrão que casa consome o trecho —
+o discriminante é `test_telefone_sem_mascara_de_onze_digitos_vira_documento`
+(provado vermelho sem a ordem, por revert empírico contra a base `1cee0af`),
+complementado por `test_cpf_nao_e_capturado_como_telefone`, que assegura a
+propriedade por categoria no caso mascarado.
 
 Sobre o risco de backtracking catastrófico: todos os padrões novos têm
 quantificadores limitados sobre classes de caractere disjuntas
@@ -145,6 +148,14 @@ o database no Postgres — nenhum resíduo persistente). A revisão encadeia de
 
 ## 4. Limitações Conhecidas
 
+- **TLD IDN em Unicode escapa da redação de e-mail** — a cauda do `_EMAIL`
+  (`\.[A-Za-z]{2,}\b`) exige TLD ASCII, então `ana@empresa.рф` (domínio
+  internacionalizado, ex.: `.рф`, `.中国`) não é redigido e vaza ao LLM. O
+  local-part e o domínio acentuados (fix `9ffbbee`) estão cobertos; o caso
+  residual é e-mail com TLD puramente Unicode. Corrigir exigiria casar TLD por
+  `\p{L}` (Python `re` não suporta; precisaria da flag `re.UNICODE` com
+  alternância explícita ou `regex`), com risco de falsos positivos — deixado
+  como backlog consciente.
 - A desambiguação telefone/documento é lexical, não semântica — um run de 11
   dígitos sempre será `[DOCUMENTO]`. Um parser com validação de dígito
   verificador de CPF classificaria melhor, ao custo de acoplar a redação a uma
