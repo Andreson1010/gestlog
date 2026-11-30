@@ -287,10 +287,15 @@ Sem migração nesta task além do índice.
 `privacy/redacao.py` ganha os padrões (compilados no módulo, como os existentes):
 
 ```python
-_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_EMAIL = re.compile(r"\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 _CNPJ  = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
 _CPF   = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
 ```
+
+(O `_EMAIL` foi ampliado na implementação para `\w` Unicode — local-part
+acentuado como `joão@empresa.com` era capturado como `[NOME]` e vazava o
+domínio; fix `9ffbbee`. TLD IDN em Unicode, `ana@empresa.рф`, segue
+escapando — limitação documentada no ADR da task.)
 
 **Ordem fixada em `_regras`:** EMAIL → CNPJ → CPF → TELEFONE → ENDERECO → CEP →
 NOME. Justificativa: e-mail primeiro (o `@` o torna disjunto); documento antes de
@@ -307,13 +312,20 @@ Em `audit/retencao.py` (mesma sessão sync da rotina — a tabela `convite` é d
 mesmo `Base`):
 
 ```python
-def purgar_emails_de_convites(session: Session, agora: datetime) -> int:
+def purgar_emails_de_convites(
+    session: Session, empresa_id: UUID, agora: datetime
+) -> int:
     """Zera o e-mail de convites expirados ou já usados (LGPD); mantém a linha."""
     stmt = update(Convite).where(
+        Convite.empresa_id == empresa_id,
         or_(Convite.expira_em <= agora, Convite.usado_em.is_not(None)),
         Convite.email != "",
     ).values(email="")
 ```
+
+(A assinatura ganhou `empresa_id` na implementação — desvio registrado no
+ADR da task, DESVIO 1: a purga por convite precisa ficar **dentro** do loop,
+depois do guard do fail-safe, para a empresa congelada não perder convites.)
 
 Chamada de `purgar_expiradas` com o mesmo `agora` aware (validação existente é
 reusada); retorno somado ao total da rotina. A linha é preservada (auditoria do

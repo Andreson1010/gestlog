@@ -17,6 +17,11 @@
       "type": "local",
       "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
       "enabled": true
+    },
+    "codegraph": {
+      "type": "local",
+      "command": ["npx", "-y", "@colbymchenry/codegraph@latest", "serve", "--mcp"],
+      "enabled": true
     }
   }
 }
