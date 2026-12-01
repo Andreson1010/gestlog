@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolMessage
@@ -93,6 +93,32 @@ def _fragmento(
     return fragmento
 
 
+def _ferramentas_intermediarias(
+    chamadas: Sequence[Mapping[str, Any]],
+    tools_by_name: Mapping[str, BaseTool],
+    consultadas: list[str],
+) -> list[ToolMessage]:
+    """Executa tool calls não-terminais e devolve as ToolMessages sanitizadas.
+
+    Ferramenta desconhecida devolve mensagem de erro e não conta como consulta
+    (FNT-02). O resultado da tool comum não é sanitizado mesmo quando o modelo a
+    chama em lote com outras ferramentas: ela é a única fonte legítima do rótulo
+    ``Fontes:`` (FNT-01) — sanitizá-lo destruiria a trilha.
+    """
+    mensagens: list[ToolMessage] = []
+    for call in chamadas:
+        tool = tools_by_name.get(call["name"])
+        if tool is None:
+            conteudo = f"Ferramenta desconhecida: {call['name']}"
+        else:
+            consultadas.append(call["name"])
+            conteudo = str(tool.invoke(call["args"]))
+            if call["name"] != NOME_TOOL_RESPOSTA:
+                conteudo = _sanitizar_marcadores(conteudo)
+        mensagens.append(ToolMessage(content=conteudo, tool_call_id=call["id"]))
+    return mensagens
+
+
 def create_specialist_node(
     name: SpecialistName,
     system_prompt: str,
@@ -105,6 +131,8 @@ def create_specialist_node(
     O nó devolve apenas a resposta final ao estado pai, evitando poluir o
     histórico do supervisor com mensagens intermediárias de ferramenta, e
     acumula em ``tokens_usados`` o uso reportado pelas chamadas ao modelo.
+    Ferramentas efetivamente invocadas (intermediárias e terminal) somam em
+    ``tools_consultadas``, base da validação de fontes do copiloto (FNT-02).
     """
     model_with_tools = model.bind_tools(list(tools))
     tools_by_name = {tool.name: tool for tool in tools}
@@ -139,19 +167,11 @@ def create_specialist_node(
                     [*consultadas, terminal["name"]],
                 )
             messages.append(response)
-            for call in response.tool_calls:
-                tool = tools_by_name.get(call["name"])
-                if tool is None:
-                    result = f"Ferramenta desconhecida: {call['name']}"
-                else:
-                    result = tool.invoke(call["args"])
-                    consultadas.append(call["name"])
-                messages.append(
-                    ToolMessage(
-                        content=_sanitizar_marcadores(str(result)),
-                        tool_call_id=call["id"],
-                    )
+            messages.extend(
+                _ferramentas_intermediarias(
+                    response.tool_calls, tools_by_name, consultadas
                 )
+            )
         logger.warning(
             "%s atingiu o limite de %d passos de ferramenta", name, max_steps
         )

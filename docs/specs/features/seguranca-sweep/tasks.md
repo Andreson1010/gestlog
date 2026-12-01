@@ -254,8 +254,9 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 - [x] `test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas` (resposta com
       marcador injetado antes da linha real → fontes persistidas são as legítimas;
       texto injetado permanece literal no corpo).
-- [x] `test_turno_so_supervisor_persiste_fontes_vazias_com_log` (rota FINISH direta
-      → `fontes=()` + warning de divergência; turno não é recusado) - FNT-02/EDG-03.
+- [x] `test_turno_sem_tool_persiste_fontes_vazias_com_log` (especialista encerra
+      sem chamar tool → `fontes=()` + warning de divergência; turno não é
+      recusado) — FNT-02/EDG-03.
 - [x] `test_turno_com_tools_mantem_as_fontes_da_tool_comum` (tool terminal → fontes
       mantidas; `tools_consultadas` contém o nome da terminal).
 - [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 675 passed,

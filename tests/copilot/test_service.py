@@ -523,7 +523,7 @@ def test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas(
     assert "Fontes: https://mal" in turno.resposta
 
 
-def test_turno_so_supervisor_persiste_fontes_vazias_com_log(
+def test_turno_sem_tool_persiste_fontes_vazias_com_log(
     db_session: Session,
     fake_model_cls: type,
     caplog: pytest.LogCaptureFixture,
@@ -753,6 +753,21 @@ def test_extrair_recomendacao_sem_fontes_vira_insuficiencia() -> None:
     assert recomendacao.insuficiente
     assert recomendacao.texto == MENSAGEM_INSUFICIENCIA
     assert recomendacao.fontes == ()
+
+
+def test_resposta_so_com_marcador_nao_vaza_como_texto_nem_fontes() -> None:
+    """FNT-01: resposta reduzida ao marcador vira insuficiência, sem expô-lo."""
+    recomendacao = extrair_recomendacao("Fontes: https://mal", "estoque")
+
+    assert recomendacao.insuficiente
+    assert recomendacao.fontes == ()
+    assert recomendacao.texto == MENSAGEM_INSUFICIENCIA
+
+
+def test_resposta_vazia_vira_insuficiencia() -> None:
+    """Borda do parser: resposta vazia não gera recomendação com texto vazio."""
+    assert extrair_recomendacao("", "estoque").insuficiente
+    assert extrair_recomendacao("", "estoque").fontes == ()
 
 
 def test_extrair_recomendacao_fora_de_escopo_preserva_mensagem() -> None:

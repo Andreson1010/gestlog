@@ -65,6 +65,12 @@ histórico persiste, porque recusar o turno puniria o operador pelo ataque.
   lista são legítimas — ou há consulta de dado (mantém tudo, como declarado
   pela tool) ou não há (descarta tudo). Granularidade por-item exigiria
   confiar num texto que, por hipótese, não é confiável.
+* **`fontes` da tool comum com quebra de linha embutida:** um argumento
+  multi-linha deslocaria qual linha é "a última" da resposta composta. O dado
+  importado chega ao modelo já neutralizado (`fontes(dado):`), então falsificar
+  a linha final exigiria que o modelo recriasse estrutura que não vê — o
+  residual é o modelo quebrar a própria lista (estético), não hijack de trilha.
+  Defesa em profundidade futura: normalizar o argumento na tool comum.
 
 ## 4. O que vem a seguir (Roadmap Imediato)
 
