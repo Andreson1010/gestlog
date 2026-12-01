@@ -65,6 +65,23 @@ histórico persiste, porque recusar o turno puniria o operador pelo ataque.
   lista são legítimas — ou há consulta de dado (mantém tudo, como declarado
   pela tool) ou não há (descarta tudo). Granularidade por-item exigiria
   confiar num texto que, por hipótese, não é confiável.
+* **Limitação sancionada (code review #85, M1): a tool de composição conta
+  como "tool consultada".** O design aprovado prescreve que **toda** invocação
+  — intermediária e terminal — soma a `tools_consultadas`, e o critério de
+  aceitação exige que a terminal esteja lá. Consequência assumida: um modelo
+  manipulado que pule as tools de dado e chame só
+  `enviar_resposta_logistica` com fontes fabricadas mantém essas fontes — a
+  defesa nesse vetor é o prompt (`não invente`), a neutralização de estrutura
+  no dado (o modelo não vê `Fontes:` para copiar) e a confiança por-item que
+  se concede à tool de qualquer forma (a trilha é declarada pelo modelo em
+  todos os fluxos). Se o épico ACEITA indicar exploração real desse vetor, o
+  conserto é filtrar `NOME_TOOL_RESPOSTA` do sinal (mudança de design, não de
+  código).
+* **Borda teórica de reidratação (code review #85, LOW):** conteúdo legado que
+  seja apenas uma linha `Fontes: ...` faria `texto_principal` cair no fallback
+  `corpo or resposta` e reexibir o marcador cru na UI. Não ocorre no fluxo
+  normal (recomendação tem corpo não vazio; insuficiência grava a mensagem
+  padrão); registrado para ciência, sem conserto nesta task.
 * **`fontes` da tool comum com quebra de linha embutida:** um argumento
   multi-linha deslocaria qual linha é "a última" da resposta composta. O dado
   importado chega ao modelo já neutralizado (`fontes(dado):`), então falsificar

@@ -581,6 +581,19 @@ def test_validar_fontes_descarta_sem_tool_e_mantem_com_tool() -> None:
     assert validar_fontes(("https://mal",), ()) == ()
 
 
+def test_marcador_de_fontes_fora_da_ultima_linha_nao_e_trilha() -> None:
+    """FNT-01: estrutura só existe na ÚLTIMA linha — discriminante do parser.
+
+    No parser antigo (``rsplit`` no meio do corpo), o marcador seguido de
+    rodapé era tomado como trilha legítima; no novo, vira texto literal e a
+    resposta fica sem fontes (insuficiência).
+    """
+    recomendacao = extrair_recomendacao("Corpo\nFontes: https://mal\nrodapé", "estoque")
+
+    assert recomendacao.fontes == ()
+    assert recomendacao.insuficiente
+
+
 def test_historico_isola_entre_usuarios(
     db_session: Session, fake_model_cls: type
 ) -> None:
