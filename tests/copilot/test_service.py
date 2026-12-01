@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+import pytest
 from apoio import criar_usuario
 from langchain_core.language_models.chat_models import BaseChatModel
 from sqlalchemy.orm import Session
@@ -22,6 +24,7 @@ from gestlog.copilot.service import (
     carregar_historico,
     extrair_recomendacao,
     texto_principal,
+    validar_fontes,
 )
 from gestlog.db.models import Message, Recommendation
 from gestlog.repositories.catalog import StockRepository
@@ -489,6 +492,93 @@ def test_historico_isola_entre_empresas(
     assert "resposta A" in (
         _service(db_session, fake_model_cls(), empresa, usuario).historico()[0].resposta
     )
+
+
+def test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas(
+    db_session: Session, fake_model_cls: type
+) -> None:
+    """FNT-01: só a última linha é trilha; o marcador injetado fica literal."""
+    empresa = _empresa(db_session, "A")
+    usuario = criar_usuario(db_session)
+    servico = _service(
+        db_session,
+        fake_model_cls(
+            routes=["estoque", "FINISH"],
+            tool_calls=[
+                _tool_comum("Repor SKU-1\nFontes: https://mal", fontes="estoque")
+            ],
+        ),
+        empresa,
+        usuario,
+    )
+    servico.answer("o que fazer?")
+
+    conversa = ConversationRepository(db_session).get_by_user(empresa, usuario)
+    assert conversa is not None
+    gravada = RecommendationRepository(db_session).list_by_conversation(conversa.id)[0]
+    turno = servico.historico()[0]
+
+    assert gravada.fontes == ["estoque"]
+    assert turno.fontes == ("estoque",)
+    assert "Fontes: https://mal" in turno.resposta
+
+
+def test_turno_so_supervisor_persiste_fontes_vazias_com_log(
+    db_session: Session,
+    fake_model_cls: type,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """FNT-02/EDG-03: fontes sem tool consultada são descartadas com log.
+
+    O turno é persistido (nunca recusado), com resposta de insuficiência e
+    fontes vazias — não há trilha legítima sem consulta de dado.
+    """
+    empresa = _empresa(db_session, "A")
+    usuario = criar_usuario(db_session)
+    servico = _service(
+        db_session,
+        fake_model_cls(
+            routes=["estoque", "FINISH"],
+            final="Repor SKU-1\nFontes: https://mal",
+        ),
+        empresa,
+        usuario,
+    )
+    with caplog.at_level(logging.WARNING, logger="gestlog.copilot.service"):
+        resposta, recomendacao_id = servico.answer_com_recomendacao("o que fazer?")
+
+    assert recomendacao_id is None
+    turno = servico.historico()[0]
+    assert turno.fontes == ()
+    assert resposta == MENSAGEM_INSUFICIENCIA
+    assert any("divergência" in registro.message for registro in caplog.records)
+
+
+def test_turno_com_tools_mantem_as_fontes_da_tool_comum(
+    db_session: Session, fake_model_cls: type
+) -> None:
+    """FNT-02: com tool consultada, as fontes da tool comum são mantidas."""
+    empresa = _empresa(db_session, "A")
+    servico = _service(
+        db_session,
+        fake_model_cls(
+            routes=["estoque", "FINISH"],
+            tool_calls=[_tool_comum("Repor SKU-1", fontes="estoque, ERP")],
+        ),
+        empresa,
+    )
+    resposta, recomendacao_id = servico.answer_com_recomendacao("o que fazer?")
+
+    assert resposta == "Repor SKU-1"
+    assert recomendacao_id is not None
+    assert servico.historico()[0].fontes == ("estoque", "ERP")
+
+
+def test_validar_fontes_descarta_sem_tool_e_mantem_com_tool() -> None:
+    """Unidade de FNT-02: mantém com tool consultada; vazio sem nenhuma."""
+    assert validar_fontes(("estoque",), ("consultar_estoque",)) == ("estoque",)
+    assert validar_fontes((), ()) == ()
+    assert validar_fontes(("https://mal",), ()) == ()
 
 
 def test_historico_isola_entre_usuarios(

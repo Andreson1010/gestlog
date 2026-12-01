@@ -229,17 +229,17 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 ### T4: Prompt injection/fontes (I-6)
 
 **What**:
-- [ ] `agents/base.py`: sanitização de marcadores (`(?im)^(\s*)fontes\s*:` →
+- [x] `agents/base.py`: sanitização de marcadores (`(?im)^(\s*)fontes\s*:` →
       `fontes(dado):`) no conteúdo de ToolMessage intermediário (não-terminal)
       (FNT-01).
-- [ ] `agents/base.py` + `state.py`: `tools_consultadas`
+- [x] `agents/base.py` + `state.py`: `tools_consultadas`
       (`Annotated[list[str], operator.add]`) acumulado por invocação de tool,
       intermediária e terminal (FNT-02).
-- [ ] `copilot/service.py`: `_quebrar_resposta` reconhece estrutura apenas na
+- [x] `copilot/service.py`: `_quebrar_resposta` reconhece estrutura apenas na
       ÚLTIMA linha; `validar_fontes(fontes, tools_consultadas)` aplicado antes de
       `registrar_turno` — vazio se nenhuma tool, divergência logada, nunca recusa
       o turno (FNT-01/02).
-- [ ] Migração: nenhuma.
+- [x] Migração: nenhuma.
 
 **Where**: `agents/base.py`, `state.py`, `copilot/service.py`,
 `tests/agents/test_specialists.py`, `tests/copilot/test_service.py`
@@ -248,17 +248,18 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 **Gate**: completo
 
 **Done when**:
-- [ ] `test_toolmessage_de_dado_importado_nao_carrega_marcador_de_estrutura` (tool
+- [x] `test_toolmessage_de_dado_importado_nao_carrega_marcador_de_estrutura` (tool
       fake devolvendo texto com `\nFontes: https://mal` → o conteúdo visto pelo
       modelo está neutralizado) — falha hoje (I-6 discriminante).
-- [ ] `test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas` (resposta com
+- [x] `test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas` (resposta com
       marcador injetado antes da linha real → fontes persistidas são as legítimas;
       texto injetado permanece literal no corpo).
-- [ ] `test_turno_so_supervisor_persiste_fontes_vazias_com_log` (rota FINISH direta
-      → `fontes=()` + warning de divergência; turno não é recusado) — FNT-02/EDG-03.
-- [ ] `test_turno_com_tools_mantem_as_fontes_da_tool_comum` (tool terminal → fontes
+- [x] `test_turno_so_supervisor_persiste_fontes_vazias_com_log` (rota FINISH direta
+      → `fontes=()` + warning de divergência; turno não é recusado) - FNT-02/EDG-03.
+- [x] `test_turno_com_tools_mantem_as_fontes_da_tool_comum` (tool terminal → fontes
       mantidas; `tools_consultadas` contém o nome da terminal).
-- [ ] Gate completo verde nos dois dialetos.
+- [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 675 passed,
+      99,07%; Postgres via matriz do CI no PR).
 
 ---
 

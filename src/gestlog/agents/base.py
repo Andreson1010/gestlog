@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import TypedDict
 
@@ -15,6 +16,20 @@ from gestlog.tools.common import NOME_TOOL_RESPOSTA
 
 logger = logging.getLogger(__name__)
 
+_PADRAO_MARCADOR = re.compile(r"(?im)^(\s*)fontes\s*:")
+
+
+def _sanitizar_marcadores(texto: str) -> str:
+    """Neutraliza marcadores de estrutura vindos de dado (não da tool comum).
+
+    Conteúdo de ferramenta intermediária pode embutir texto importado (nome de
+    fornecedor, status de transporte) que simule a trilha ``Fontes:`` da
+    resposta composta (I-6/FNT-01); a reescrita em ``fontes(dado):`` destrói o
+    marcador sem alterar a informação. A tool terminal não passa por aqui —
+    ela é a única fonte legítima do rótulo.
+    """
+    return _PADRAO_MARCADOR.sub(r"\1fontes(dado):", texto)
+
 
 class SpecialistOutput(TypedDict, total=False):
     """Fragmento que o nó especialista devolve ao estado do grafo."""
@@ -23,6 +38,7 @@ class SpecialistOutput(TypedDict, total=False):
     dominio: str
     tokens_usados: int
     especialistas_visitados: list[SpecialistName]
+    tools_consultadas: list[str]
 
 
 SpecialistNode = Callable[[AgentState], SpecialistOutput]
@@ -63,12 +79,14 @@ def _fragmento(
     messages: list[BaseMessage],
     tokens: int,
     dominio: str | None = None,
+    tools: list[str] | None = None,
 ) -> SpecialistOutput:
-    """Monta o fragmento devolvido ao grafo, registrando o domínio visitado."""
+    """Monta o fragmento devolvido ao grafo, registrando domínio e tools."""
     fragmento: SpecialistOutput = {
         "messages": messages,
         "tokens_usados": tokens,
         "especialistas_visitados": [name],
+        "tools_consultadas": tools or [],
     }
     if dominio is not None:
         fragmento["dominio"] = dominio
@@ -97,11 +115,12 @@ def create_specialist_node(
             *state["messages"],
         ]
         tokens = 0
+        consultadas: list[str] = []
         for _ in range(max_steps):
             response = model_with_tools.invoke(messages)
             tokens += tokens_da_mensagem(response)
             if not isinstance(response, AIMessage) or not response.tool_calls:
-                return _fragmento(name, [response], tokens)
+                return _fragmento(name, [response], tokens, tools=consultadas)
             terminal = None
             if len(response.tool_calls) == 1:
                 chamada = response.tool_calls[0]
@@ -112,17 +131,26 @@ def create_specialist_node(
                     terminal = chamada
             if terminal is not None:
                 result = tools_by_name[terminal["name"]].invoke(terminal["args"])
-                return _fragmento(name, [AIMessage(content=str(result))], tokens, name)
+                return _fragmento(
+                    name,
+                    [AIMessage(content=str(result))],
+                    tokens,
+                    name,
+                    [*consultadas, terminal["name"]],
+                )
             messages.append(response)
             for call in response.tool_calls:
                 tool = tools_by_name.get(call["name"])
-                result = (
-                    tool.invoke(call["args"])
-                    if tool is not None
-                    else f"Ferramenta desconhecida: {call['name']}"
-                )
+                if tool is None:
+                    result = f"Ferramenta desconhecida: {call['name']}"
+                else:
+                    result = tool.invoke(call["args"])
+                    consultadas.append(call["name"])
                 messages.append(
-                    ToolMessage(content=str(result), tool_call_id=call["id"])
+                    ToolMessage(
+                        content=_sanitizar_marcadores(str(result)),
+                        tool_call_id=call["id"],
+                    )
                 )
         logger.warning(
             "%s atingiu o limite de %d passos de ferramenta", name, max_steps
@@ -131,6 +159,7 @@ def create_specialist_node(
             name,
             [AIMessage(content=f"[{name}] Limite de ferramentas atingido.")],
             tokens,
+            tools=consultadas,
         )
 
     return node

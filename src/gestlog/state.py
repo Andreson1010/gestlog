@@ -24,6 +24,10 @@ class AgentState(TypedDict):
     base da medição de uso da T27/T28.
     ``especialistas_visitados`` acumula (reducer ``operator.add``) os domínios já
     executados, para o supervisor não reencaminhar em ciclo ao mesmo especialista.
+    ``tools_consultadas`` acumula (reducer ``operator.add``) o nome de cada
+    ferramenta efetivamente invocada — intermediária ou terminal —, base da
+    validação de fontes do copiloto (FNT-02): fontes só são persistidas se o
+    turno consultou dados reais.
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
@@ -31,3 +35,4 @@ class AgentState(TypedDict):
     dominio: NotRequired[str]
     tokens_usados: NotRequired[Annotated[int, operator.add]]
     especialistas_visitados: NotRequired[Annotated[list[SpecialistName], operator.add]]
+    tools_consultadas: NotRequired[Annotated[list[str], operator.add]]
