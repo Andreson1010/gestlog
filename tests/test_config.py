@@ -47,7 +47,7 @@ def test_valores_positivos_obrigatorios(campo: str, valor: int) -> None:
 def test_dev_aceita_segredo_padrao() -> None:
     settings = Settings(_env_file=None)
     assert settings.ambiente == "dev"
-    assert settings.auth_secret == "dev-secret-change-me"
+    assert settings.auth_secret.get_secret_value() == "dev-secret-change-me"
 
 
 def test_prod_rejeita_segredo_de_dev() -> None:
@@ -63,7 +63,39 @@ def test_prod_rejeita_segredo_curto() -> None:
 def test_prod_aceita_segredo_forte() -> None:
     segredo = "s" * 40
     settings = Settings(_env_file=None, ambiente="prod", auth_secret=segredo)
-    assert settings.auth_secret == segredo
+    assert settings.auth_secret.get_secret_value() == segredo
+
+
+def test_host_externo_com_segredo_dev_nao_sobe_independente_do_ambiente() -> None:
+    """CFG-02/EDG-10: host externo é produção mesmo com AMBIENTE=dev esquecido."""
+    url = "postgresql+psycopg://u:p@db.exemplo.com:5432/gestlog"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, database_url=url)
+
+
+def test_dev_local_com_segredo_default_sobe() -> None:
+    """CFG-02: banco local (localhost/sqlite) com segredo de dev é dev de verdade."""
+    assert Settings(_env_file=None)  # default: localhost/Postgres
+    assert Settings(_env_file=None, database_url="sqlite+pysqlite:///:memory:")
+
+
+def test_prod_recusa_database_url_sqlite() -> None:
+    """CFG-03: AMBIENTE=prod exige Postgres — SQLite não é banco de produção."""
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            ambiente="prod",
+            auth_secret="s" * 40,
+            database_url="sqlite+pysqlite:///:memory:",
+        )
+
+
+def test_repr_nao_exponha_segredo_nem_api_key() -> None:
+    """CFG-04: segredos ficam mascarados no repr/log de Settings."""
+    settings = Settings(_env_file=None)
+    texto = repr(settings)
+    assert "dev-secret-change-me" not in texto
+    assert "ollama" not in texto
 
 
 def test_supervisor_model_override() -> None:

@@ -19,7 +19,7 @@ def get_jwt_strategy(
 ) -> JWTStrategy:
     """Monta a estratégia JWT a partir da configuração vigente."""
     return JWTStrategy(
-        secret=settings.auth_secret,
+        secret=settings.auth_secret.get_secret_value(),
         lifetime_seconds=settings.session_expire_minutes * 60,
     )
 
