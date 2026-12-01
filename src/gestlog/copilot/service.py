@@ -11,6 +11,7 @@ chamada tem o uso medido e é bloqueada quando a quota mensal da empresa estoura
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -53,6 +54,8 @@ from gestlog.tools.common import (
 from gestlog.tools.inventory import build_inventory_tools
 from gestlog.tools.suppliers import build_supplier_tools
 from gestlog.tools.transport import build_transport_tools
+
+logger = logging.getLogger(__name__)
 
 MENSAGEM_FORA_DE_ESCOPO = (
     "Não encontrei dados sobre essa solicitação na sua operação. "
@@ -113,15 +116,21 @@ def _separar_fontes(referencia: str) -> tuple[str, ...]:
 
 
 def _quebrar_resposta(resposta: str) -> tuple[str, str, tuple[str, ...]]:
-    """Separa texto, justificativa e fontes de uma resposta composta pela tool."""
+    """Separa texto, justificativa e fontes de uma resposta composta pela tool.
+
+    Só a ÚLTIMA linha pode carregar o rótulo de fontes (I-6/FNT-01): um
+    ``Fontes:`` injetado no meio do corpo (dado importado) permanece texto
+    literal — nunca é interpretado como trilha.
+    """
     corpo = resposta
     prefixo = f"{ROTULO_RESPOSTA}:"
     if corpo.startswith(prefixo):
         corpo = corpo[len(prefixo) :].lstrip("\n")
-    marcador_fontes = f"\n{ROTULO_FONTES}:"
+    linhas = corpo.rstrip("\n").split("\n")
     referencia = ""
-    if marcador_fontes in corpo:
-        corpo, referencia = corpo.rsplit(marcador_fontes, 1)
+    if linhas and linhas[-1].startswith(f"{ROTULO_FONTES}:"):
+        referencia = linhas.pop()[len(f"{ROTULO_FONTES}:") :]
+    corpo = "\n".join(linhas)
     marcador_justificativa = f"\n{ROTULO_JUSTIFICATIVA}:"
     justificativa = ""
     if marcador_justificativa in corpo:
@@ -152,6 +161,22 @@ def extrair_recomendacao(resposta: str, dominio: str) -> Recomendacao:
     return Recomendacao(
         dominio=dominio, texto=texto, justificativa=justificativa, fontes=fontes
     )
+
+
+def validar_fontes(
+    fontes: tuple[str, ...], tools_consultadas: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Fontes persistidas só existem se o turno consultou tools (decisão 6).
+
+    Sem ferramenta consultada não há trilha legítima de dado: fontes presentes
+    só podem ser alucinação ou injeção (FNT-02) e são descartadas com log de
+    divergência. O turno nunca é recusado por isso.
+    """
+    if not tools_consultadas:
+        if fontes:
+            logger.warning("Fontes sem tool consultada; descartadas por divergência.")
+        return ()
+    return fontes
 
 
 def texto_resposta(messages: Sequence[BaseMessage]) -> str:
@@ -349,6 +374,13 @@ class CopilotService:
         bruto = texto_resposta(estado["messages"])
         dominio = str(estado.get("dominio", ""))
         recomendacao = extrair_recomendacao(bruto, dominio)
+        fontes = validar_fontes(
+            recomendacao.fontes, tuple(estado.get("tools_consultadas") or ())
+        )
+        if fontes != recomendacao.fontes:
+            recomendacao = Recomendacao(
+                dominio=dominio, texto=MENSAGEM_INSUFICIENCIA, insuficiente=True
+            )
         resposta = recomendacao.texto
         _registrar_auditoria(
             self.session,

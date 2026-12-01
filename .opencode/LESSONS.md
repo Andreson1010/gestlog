@@ -2,6 +2,12 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+## L-063 · 2026-12-01 · condição de segurança do design é contrato, não paráfrase
+Gatilho/Erro: no self-review da T4, apliquei `_sanitizar_marcadores` a TODO conteúdo de ToolMessage do ramo intermediário — mas o design.md prescreve literalmente `chamada["name"] != NOME_TOOL_RESPOSTA`: num lote multi-call, a tool terminal chegava pelo caminho intermediário e tinha a trilha legítima "Fontes:" destruída. Regra: quando o design prescreve uma condição/predicado exato para um guarda de segurança, copiá-lo verbatim para o código — "intermediário" (paráfrase) ≠ "tudo que não é o retorno terminal" (contrato). Evidência: guarda `if call["name"] != NOME_TOOL_RESPOSTA` no helper `_ferramentas_intermediarias`; suíte focada verde.
+
+## L-062 · 2026-12-01 · estender função próxima do teto sem extrair helper
+Gatilho/Erro: ao acumular `tools_consultadas` e sanitizar inline no `node` do especialista (agents/base.py), a função cresceu de 43 para 54 linhas — acima do teto de 50 do AGENTS.md, só percebido no self-review. Regra: ao adicionar um ramo novo a uma função a <10 linhas do teto, extrair o ramo para helper nomeado em vez de engordar o corpo (extração do ramo de tools intermediárias baixou o nó para 44). Evidência: contagem def-a-def 54→44 linhas; `tests/agents/test_specialists.py` verde.
+
 ## L-061 · 2026-12-01 · id no `match=` tem que bater com o FORMATO de saída do dialeto
 Gatilho/Erro: no achado do self-review da T5, `pytest.raises(RuntimeError, match=<id hex>)` do fail-fast casava só no SQLite — no Postgres o `str(uuid.UUID)` devolve o id COM traços (hex vira não-substring) e o teste estouraria no job Postgres do CI, que eu tinha adiado para o PR. Regra: mensagem de erro de migração que lista ids de coluna uuid → normalizar para UM formato canônico (`str(linha).replace("-", "")` = hex) e fazer o `match=` no mesmo formato; semear e casar nunca divergem (irmã da L-060, lado saída). Evidência: análise dos formatos hex vs tracejado + `test_migracao_aborta_com_conversas_duplicadas` verde após normalizar na migração.
 
