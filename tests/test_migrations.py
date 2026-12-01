@@ -522,16 +522,21 @@ def _tem_constraint_conversa(engine: Engine) -> bool:
 def test_migracao_aborta_com_conversas_duplicadas(
     alembic_config: tuple[Config, str],
 ) -> None:
-    """Pares (empresa, usuário) duplicados abortam o upgrade listando ids (I-9)."""
+    """Pares (empresa, usuário) duplicados abortam o upgrade listando ids (I-9).
+
+    EDG-09: TODOS os ids das linhas conflitantes (plural) constam na mensagem.
+    """
     cfg, db_url = alembic_config
     command.upgrade(cfg, _REV_RETENCAO)
     engine = create_engine(db_url)
     empresa_id, usuario_id = _semear_pai_de_conversa(engine)
-    conversa_repetida = _semear_conversa_do_par(engine, empresa_id, usuario_id)
-    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+    primeira = _semear_conversa_do_par(engine, empresa_id, usuario_id)
+    segunda = _semear_conversa_do_par(engine, empresa_id, usuario_id)
 
-    with pytest.raises(RuntimeError, match=conversa_repetida):
+    with pytest.raises(RuntimeError) as erro:
         command.upgrade(cfg, _REV_HISTORICO)
+    assert primeira in str(erro.value)
+    assert segunda in str(erro.value)
 
 
 def test_migracao_conversa_unica_round_trip(

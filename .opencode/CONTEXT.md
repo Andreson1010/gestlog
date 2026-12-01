@@ -1,28 +1,27 @@
-# Contexto da Sessão — épico seguranca-sweep: T3 mergeada; T5 pendente
+# Contexto da Sessão — épico seguranca-sweep: T5 implementada (PR #84)
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-01.
-> Branch: `feat/seguranca-sweep` · HEAD: `4ea0939` (memória; base de task: `833c097`)
+> Branch: `feat/sec-t05-historico` · HEAD: `c1c7e10` (+ consertos do review)
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
 - `main` @ `2f3550e` (ahead 1 de origin). Tags `v0.1.0`..`v0.4.0`.
-- **ÉPICO ATIVO `feat/seguranca-sweep`**: T1 (#81), T2 (#82) e **T3 (#83)
-  MERGEADAS** (squash `833c097`; branch `feat/sec-t03-pii` apagada local e
-  remota). Próxima: **T5 → T4 → T6 → ACEITA**.
-- **Gates**: suite completa verde (2026-11-30): **663 passed, 3 skipped,
-  99,10% cobertura** via `wsl -d Ubuntu` (L-057); black/ruff limpos; CI do PR
-  #83 verde nos 2 jobs (pytest Postgres incluído). Nada de código alterado
-  nesta sessão — gates não reexecutados (não verificado hoje).
+- **ÉPICO ATIVO `feat/seguranca-sweep`**: T1 (#81), T2 (#82) e T3 (#83)
+  MERGEADAS. **T5 (I-9) IMPLEMENTADA** — PR #84 contra a integração, CI verde
+  nos 2 jobs (SQLite + Postgres), code review APPROVE WITH NITS (4 LOW
+  consertados no PR). Próxima: **merge do #84 → T4 → T6 → ACEITA**.
+- **Gates (T5)**: suite completa verde (2026-12-01): **668 passed, 3 skipped,
+  99,07% cobertura** via `wsl -d Ubuntu` (L-057); black/ruff limpos.
 - **Modelos (tudo pago)**: builders/default `opencode-go/glm-5.3-flash`; revisor
   `code-reviewer-agent` em `opencode-go/deepseek-v4.1-flash`.
 - **Harness de dev**: `http://127.0.0.1:8000` (login `demo@gestlog.local` /
   `demo12345`), `serve_dev.py` fora do repo.
 - **Codegraph MCP** ativo (`opencode.json`, commit `8f2c097` via T3); índice
   local em `.codegraph/` (git-ignorado, com `.gitignore` interno protetor).
-- Integração `feat/seguranca-sweep` **ahead 1** de origin (`4ea0939`, commit de
-  memória) — handoff/LESSONS NÃO empurrados; entram no PR da T5.
+- Docker Desktop NÃO estava rodando nesta sessão — matriz Postgres local
+  não executada; validação Postgres foi pelo CI do PR #84.
 
 ## O que foi feito nesta sessão (2026-12-01) — CONCLUÍDO
 
@@ -30,8 +29,22 @@
   no arquivo: cabeçalho apontava HEAD `833c097`; real era `4ea0939` (o próprio
   commit de memória da sessão anterior). Resto do estado bateu (ahead 1, PDF
   `??`, T1–T3 mergeadas).
-- `/end`: revalidado git status (idêntico ao de entrada) e gravado este handoff.
-- Nenhum código, teste ou doc de specs alterado nesta sessão.
+- **T5 implementada** (branch `feat/sec-t05-historico` cortada da integração):
+  constraint `uq_conversation_empresa_user` em `Conversation` (models.py);
+  migração `f4d5e6f7a8b9` fail-fast (ids em hex canônico, L-061) + batch;
+  `get_or_create` com `begin_nested` + releitura (HST-03); `get_by_user` DESC
+  (HST-04); 5 testes discriminantes; ADR
+  `docs/adr/seguranca-sweep-t5-historico-self-review.md` (procedimento manual
+  de resolução de duplicatas). Checklist da T5 em tasks.md `[x]`.
+- **Self-review** (`developer-self-reviewer`): 1 MEDIUM corrigido antes do PR
+  (portabilidade do `match=` entre dialetos — virou L-061) + 3 menores.
+- **PR #84 aberto** (com commit de memória `CONTEXT`/`LESSONS` no PR, per
+  handoff); CI verde 2/2; **code review** `code-reviewer-agent`: APPROVE WITH
+  NITS, 4 LOW (handoff defasado — corrigido aqui; doc-drift design.md
+  `drop_unique_constraint` → corrigido; asserção dos 2 ids no abort-test →
+  corrigido; dispose do engine espelho → corrigido).
+- Lições novas: **L-059, L-060** (+ L-061 via self-review); LESSONS consolidada
+  (~40 linhas, L-056..058 achatadas para uma linha).
 
 ## Decisões e regras (não esquecer)
 
@@ -70,9 +83,8 @@
 
 ## WIP local (não commitado)
 
-- ` M`: `.opencode/CONTEXT.md` — este handoff atualizado (2026-12-01). Commitar
-  na integração antes de cortar a branch da T5 (senão vira mudança suja no
-  checkout — risco L-058).
+- Nada no código — este handoff é reescrito a cada `/end`; a versão commitada
+  no PR #84 reflete a T5 implementada.
 - `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.pdf` (não rastreado
   de propósito, decisão do autor).
 - `.agents/skills/` e `skills-lock.json`: ignorados pelo git.

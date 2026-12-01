@@ -461,7 +461,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     with op.batch_alter_table("conversation") as batch:
-        batch.drop_unique_constraint("uq_conversation_empresa_user")
+        batch.drop_constraint("uq_conversation_empresa_user", type_="unique")
 ```
 
 `batch_alter_table` cobre o SQLite (que não aceita `ADD CONSTRAINT`); no Postgres

@@ -270,6 +270,8 @@ def test_leitura_devolve_a_conversa_mais_recente(db_session: Session) -> None:
     with Session(motor) as sessao:
         conversa = ConversationRepository(sessao).get_by_user(empresa_id, user_id)
 
+    motor.dispose()
+
     assert conversa is not None
     assert conversa.id == UUID(recente)
 
