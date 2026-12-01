@@ -90,6 +90,16 @@ def test_prod_recusa_database_url_sqlite() -> None:
         )
 
 
+def test_database_url_malformada_recusa_subida_com_mensagem_limpa() -> None:
+    """EDG-10: URL malformada não sobe como ValidationError, sem vazar a string."""
+    with pytest.raises(ValidationError, match="DATABASE_URL inválida") as erro:
+        Settings(
+            _env_file=None,
+            database_url="postgresql+psycopg://usuario:senha-secreta@host:nao-int/g",
+        )
+    assert "senha-secreta" not in str(erro.value)
+
+
 def test_repr_nao_exponha_segredo_nem_api_key() -> None:
     """CFG-04: segredos ficam mascarados no repr/log de Settings."""
     settings = Settings(_env_file=None)

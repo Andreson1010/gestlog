@@ -63,6 +63,15 @@ não no primeiro turno.
 * **Mensagens de erro citam "produção", não `AMBIENTE=prod`:** a mensagem
   antiga ficou mentirosa quando a recusa passa a vir da heurística de host;
   o texto agora descreve a condição real da recusa.
+* **URL malformada recusa a subida com `ValueError` limpo (L-064):** sonda do
+  self-review revelou que `make_url` lança `ArgumentError`/`ValueError` cru
+  (porta não numérica) — pydantic só envelopa `ValueError` em
+  `model_validator(mode="after")`, então a string crua escapava fora da
+  estratégia de erro do design. O helper `_url_database` traduz para
+  `ValueError("DATABASE_URL inválida: ...")` e **não reproduz a string
+  original** na mensagem — a URL pode carregar credencial, e o texto do erro
+  vai para log. O diagnóstico fino fica na causa encadeada (`from exc`),
+  visível só no traceback de boot.
 * **Sem `cache_clear` automático:** o memo de `get_settings` continua igual —
   testes que mudam env seguem o gotcha do AGENTS.md; mudar o mecanismo de
   cache para agradar testes seria acoplar produção ao instrumentation.
@@ -84,3 +93,19 @@ não no primeiro turno.
 * **Padrões de Qualidade:** `black --check`/`ruff check` limpos; cobertura
   ≥ 80% mantida; nenhum teste toca rede (FakeChatModel/fábrica com kwargs
   capturados).
+
+## 6. Limitações conhecidas (deferidas)
+
+* **`database_url` segue como `str` em `Settings`:** a senha do banco aparece
+  em claro no `repr(Settings)` e em qualquer log que serializasse o objeto —
+  o `SecretStr` desta task cobre apenas `auth_secret`/`llm_api_key` (escopo da
+  spec). A heurística de host e o parse do helper mascaram a credencial nas
+  *mensagens de erro*, não no repr. Dívida candidata para o backlog do épico
+  (mesma natureza dos achados LOW).
+* **Heurística por host burlável por Postgres local:** um Postgres na própria
+  máquina usado como banco "de produção" passa como dev — aceito em §3;
+  a etiqueta `AMBIENTE=prod` cobre o caso intencional.
+* **Casos-limite da heurística sondados e cobertos:** `::1` (make_url remove
+  os colchetes da notação IPv6), host ausente (`postgresql:///gestlog`,
+  socket Unix → local), `sqlite:///:memory:` e arquivo (sempre dev) e URL
+  malformada (fail-closed via `_url_database`).

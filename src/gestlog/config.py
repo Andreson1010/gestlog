@@ -7,7 +7,8 @@ from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
 
 SEGREDO_DEV = "dev-secret-change-me"
 TAMANHO_MINIMO_SEGREDO = 32
@@ -49,16 +50,32 @@ class Settings(BaseSettings):
     rate_limit_janela_segundos: int = Field(default=60, gt=0)
     convite_validade_dias: int = Field(default=7, gt=0)
 
+    def _url_database(self) -> URL:
+        """Parseia ``database_url``; URL malformada recusa a subida (fail-closed).
+
+        A mensagem não reproduz a string original para não vazar credencial
+        embutida na URL em log de erro.
+        """
+        try:
+            return make_url(self.database_url)
+        except (ArgumentError, ValueError) as exc:
+            raise ValueError(
+                "DATABASE_URL inválida: não foi possível interpretar a URL do "
+                "banco; confira o formato (ex.: "
+                "postgresql+psycopg://usuario:senha@host:5432/gestlog)."
+            ) from exc
+
     def _execucao_prod(self) -> bool:
         """Detecta produção por AMBIENTE ou pelo host do database_url (fail-closed).
 
         Um deploy esquecido com ``AMBIENTE=dev`` ainda é produção quando o
         banco aponta para host externo — o segredo de desenvolvimento não pode
-        subir nessa configuração (CFG-02/EDG-10).
+        subir nessa configuração (CFG-02/EDG-10). Backend ``sqlite`` é sempre
+        dev; URL malformada falha fechada via ``_url_database``.
         """
         if self.ambiente == "prod":
             return True
-        url = make_url(self.database_url)
+        url = self._url_database()
         if url.get_backend_name() == "sqlite":
             return False
         return (url.host or "") not in _HOSTS_LOCAIS
@@ -84,7 +101,7 @@ class Settings(BaseSettings):
                 )
         if (
             self.ambiente == "prod"
-            and make_url(self.database_url).get_backend_name() == "sqlite"
+            and self._url_database().get_backend_name() == "sqlite"
         ):
             raise ValueError(
                 "DATABASE_URL deve apontar para Postgres quando AMBIENTE=prod."
