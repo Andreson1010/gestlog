@@ -298,7 +298,7 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 - [x] `test_repr_nao_exponha_segredo_nem_api_key` - CFG-04.
 - [x] Testes de settings que mudam env usam `get_settings.cache_clear()` ou
       `Settings(_env_file=None)` (gotcha verificado).
-- [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 686 passed,
+- [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 691 passed,
       99,08%; Postgres via matriz do CI no PR).
 
 ---

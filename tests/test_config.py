@@ -73,6 +73,26 @@ def test_host_externo_com_segredo_dev_nao_sobe_independente_do_ambiente() -> Non
         Settings(_env_file=None, database_url=url)
 
 
+def test_host_externo_via_query_string_nao_burla_a_heuristica() -> None:
+    """CFG-02/EDG-10: ``?host=dbserver`` também é externo (honrado pelo psycopg)."""
+    url = "postgresql+psycopg://u:p@/gestlog?host=dbserver"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, database_url=url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql+psycopg://u:p@[::1]:5432/gestlog",
+        "postgresql+psycopg://u:p@/gestlog",
+        "sqlite+pysqlite:///arquivo-local.db",
+    ],
+)
+def test_hosts_locais_nao_sao_producao(url: str) -> None:
+    """CFG-02: ::1, socket Unix (host vazio) e sqlite em arquivo seguem dev."""
+    assert Settings(_env_file=None, database_url=url)
+
+
 def test_dev_local_com_segredo_default_sobe() -> None:
     """CFG-02: banco local (localhost/sqlite) com segredo de dev é dev de verdade."""
     assert Settings(_env_file=None)  # default: localhost/Postgres

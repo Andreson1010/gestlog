@@ -69,9 +69,10 @@ não no primeiro turno.
   `model_validator(mode="after")`, então a string crua escapava fora da
   estratégia de erro do design. O helper `_url_database` traduz para
   `ValueError("DATABASE_URL inválida: ...")` e **não reproduz a string
-  original** na mensagem — a URL pode carregar credencial, e o texto do erro
-  vai para log. O diagnóstico fino fica na causa encadeada (`from exc`),
-  visível só no traceback de boot.
+  original** na mensagem nem na causa encadeada (`raise ... from None` —
+  conserto do review #86: a `ArgumentError` do SQLAlchemy embute a URL
+  original, com senha, no traceback; o diagnóstico fino cede ao risco de
+  vazamento em log de boot).
 * **Sem `cache_clear` automático:** o memo de `get_settings` continua igual —
   testes que mudam env seguem o gotcha do AGENTS.md; mudar o mecanismo de
   cache para agradar testes seria acoplar produção ao instrumentation.
@@ -105,7 +106,12 @@ não no primeiro turno.
 * **Heurística por host burlável por Postgres local:** um Postgres na própria
   máquina usado como banco "de produção" passa como dev — aceito em §3;
   a etiqueta `AMBIENTE=prod` cobre o caso intencional.
-* **Casos-limite da heurística sondados e cobertos:** `::1` (make_url remove
-  os colchetes da notação IPv6), host ausente (`postgresql:///gestlog`,
-  socket Unix → local), `sqlite:///:memory:` e arquivo (sempre dev) e URL
-  malformada (fail-closed via `_url_database`).
+* **Bypass por query-string fechado (review #86, M1):** o psycopg honra
+  `?host=` na query-string do `database_url`, então `_execucao_prod` inspeciona
+  também `url.query["host"]` quando o netloc não traz host — `?host=dbserver`
+  externo é produção com o mesmo rigor.
+* **Casos-limite da heurística cobertos por teste (review #86):** `::1`
+  (make_url remove os colchetes da notação IPv6), host ausente
+  (`postgresql:///gestlog`, socket Unix → local), `sqlite` em `:memory:` e em
+  arquivo (sempre dev), host externo no netloc e host externo via `?host=`
+  query — todos parametrizados em `tests/test_config.py`.

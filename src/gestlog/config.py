@@ -58,19 +58,21 @@ class Settings(BaseSettings):
         """
         try:
             return make_url(self.database_url)
-        except (ArgumentError, ValueError) as exc:
+        except (ArgumentError, ValueError):
             raise ValueError(
                 "DATABASE_URL inválida: não foi possível interpretar a URL do "
                 "banco; confira o formato (ex.: "
                 "postgresql+psycopg://usuario:senha@host:5432/gestlog)."
-            ) from exc
+            ) from None
 
     def _execucao_prod(self) -> bool:
         """Detecta produção por AMBIENTE ou pelo host do database_url (fail-closed).
 
         Um deploy esquecido com ``AMBIENTE=dev`` ainda é produção quando o
         banco aponta para host externo — o segredo de desenvolvimento não pode
-        subir nessa configuração (CFG-02/EDG-10). Backend ``sqlite`` é sempre
+        subir nessa configuração (CFG-02/EDG-10). O host também pode vir na
+        query-string (``...?host=dbserver``, honrado pelo psycopg); host
+        ausente no netloc é socket Unix → local. Backend ``sqlite`` é sempre
         dev; URL malformada falha fechada via ``_url_database``.
         """
         if self.ambiente == "prod":
@@ -78,7 +80,8 @@ class Settings(BaseSettings):
         url = self._url_database()
         if url.get_backend_name() == "sqlite":
             return False
-        return (url.host or "") not in _HOSTS_LOCAIS
+        host = str(url.host or url.query.get("host") or "")
+        return host not in _HOSTS_LOCAIS
 
     @model_validator(mode="after")
     def _validar_segredo(self) -> Settings:
