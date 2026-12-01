@@ -2,6 +2,9 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+## L-064 · 2026-12-01 · validador mode="after" não envelopa exceção que não é ValueError
+Gatilho/Erro: no self-review da T6, `_execucao_prod` chamava `make_url(database_url)` sem tratar URL malformada — SQLAlchemy lança `ArgumentError` (ou `ValueError` cru de `int()`) e pydantic só envelopa `ValueError`/`AssertionError` em `model_validator(mode="after")`, então `Settings()` explodia com exceção crua fora da estratégia de erro do design ("ValueError no model_validator"). Regra: parse de URL/config dentro de validador pydantic → capturar as exceções da lib e relançar como `ValueError` com mensagem limpa (sem reproduzir a string original, que pode carregar senha). Evidência: sonda com 3 URLs malformadas (ArgumentError ×2, ValueError ×1) + helper `_url_database`; `test_database_url_malformada_recusa_subida_com_mensagem_limpa` verde.
+
 ## L-063 · 2026-12-01 · condição de segurança do design é contrato, não paráfrase
 Gatilho/Erro: no self-review da T4, apliquei `_sanitizar_marcadores` a TODO conteúdo de ToolMessage do ramo intermediário — mas o design.md prescreve literalmente `chamada["name"] != NOME_TOOL_RESPOSTA`: num lote multi-call, a tool terminal chegava pelo caminho intermediário e tinha a trilha legítima "Fontes:" destruída. Regra: quando o design prescreve uma condição/predicado exato para um guarda de segurança, copiá-lo verbatim para o código — "intermediário" (paráfrase) ≠ "tudo que não é o retorno terminal" (contrato). Evidência: guarda `if call["name"] != NOME_TOOL_RESPOSTA` no helper `_ferramentas_intermediarias`; suíte focada verde.
 

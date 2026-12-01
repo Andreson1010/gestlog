@@ -554,10 +554,11 @@ def _execucao_prod(self) -> bool:
     """Detecta produção por AMBIENTE ou pelo host do database_url (fail-closed)."""
     if self.ambiente == "prod":
         return True
-    url = make_url(self.database_url)
+    url = self._url_database()  # URL malformada → ValueError limpa (L-064)
     if url.get_backend_name() == "sqlite":
         return False
-    return (url.host or "") not in _HOSTS_LOCAIS
+    host = str(url.host or url.query.get("host") or "")  # ?host= é honrado pelo psycopg
+    return host not in _HOSTS_LOCAIS
 ```
 
 No `model_validator(mode="after")`:

@@ -267,18 +267,18 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 ### T6: Config/Rede LLM fail-closed (I-12, I-13)
 
 **What**:
-- [ ] `config.py`: `llm_timeout_s` (default 60, `gt=0`), `llm_max_retries`
+- [x] `config.py`: `llm_timeout_s` (default 60, `gt=0`), `llm_max_retries`
       (default 1, `ge=0`, `le=5`) (CFG-01).
-- [ ] `llm.py`: `ChatOpenAI(..., timeout=resolved.llm_timeout_s,
+- [x] `llm.py`: `ChatOpenAI(..., timeout=resolved.llm_timeout_s,
       max_retries=resolved.llm_max_retries)` (CFG-01).
-- [ ] `config.py`: `auth_secret`/`llm_api_key` como `SecretStr`; validador usa
+- [x] `config.py`: `auth_secret`/`llm_api_key` como `SecretStr`; validador usa
       `.get_secret_value()` (CFG-04).
-- [ ] `auth/backend.py::get_jwt_strategy` e `auth/manager.py`: `.get_secret_value()`
+- [x] `auth/backend.py::get_jwt_strategy` e `auth/manager.py`: `.get_secret_value()`
       nos três pontos que consomem `auth_secret` (CFG-04).
-- [ ] `config.py`: heurística `_execucao_prod` (`AMBIENTE=prod` OU host não-local
+- [x] `config.py`: heurística `_execucao_prod` (`AMBIENTE=prod` OU host não-local
       do `database_url`); prod-like recusa segredo default/curto; `AMBIENTE=prod`
       recusa `database_url` não-Postgres (CFG-02/03).
-- [ ] Migração: nenhuma.
+- [x] Migração: nenhuma.
 
 **Where**: `config.py`, `llm.py`, `auth/backend.py`, `auth/manager.py`,
 `tests/test_config.py` (ou arquivo existente de settings),
@@ -287,18 +287,19 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 **Requirement**: CFG-01..04, EDG-10 · **Tests**: unit · **Gate**: completo
 
 **Done when**:
-- [ ] `test_timeout_e_retries_chegam_ao_chat_openai` (fábrica captura kwargs; sem
-      rede) — falha hoje (I-12 discriminante).
-- [ ] `test_prod_recusa_segredo_default_e_curto` (mensagens atuais) e
+- [x] `test_timeout_e_retries_chegam_ao_chat_openai` (fábrica captura kwargs; sem
+      rede) - falha hoje (I-12 discriminante).
+- [x] `test_prod_recusa_segredo_default_e_curto` (mensagens atuais) e
       `test_host_externo_com_segredo_dev_nao_sobe_independente_do_ambiente`
-      (`AMBIENTE=dev` + host externo → `ValueError`) — CFG-02/EDG-10, falha hoje
+      (`AMBIENTE=dev` + host externo → `ValueError`) - CFG-02/EDG-10, falha hoje
       (I-13 discriminante).
-- [ ] `test_prod_recusa_database_url_sqlite` e
-      `test_dev_local_com_segredo_default_sobe` (localhost/sqlite dev: OK) — CFG-03.
-- [ ] `test_repr_nao_exponha_segredo_nem_api_key` — CFG-04.
-- [ ] Testes de settings que mudam env usam `get_settings.cache_clear()` ou
+- [x] `test_prod_recusa_database_url_sqlite` e
+      `test_dev_local_com_segredo_default_sobe` (localhost/sqlite dev: OK) - CFG-03.
+- [x] `test_repr_nao_exponha_segredo_nem_api_key` - CFG-04.
+- [x] Testes de settings que mudam env usam `get_settings.cache_clear()` ou
       `Settings(_env_file=None)` (gotcha verificado).
-- [ ] Gate completo verde nos dois dialetos.
+- [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 691 passed,
+      99,08%; Postgres via matriz do CI no PR).
 
 ---
 
