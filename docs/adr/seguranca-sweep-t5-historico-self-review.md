@@ -24,8 +24,9 @@ A migração é **fail-closed**: antes de criar a constraint, ela lista os ids d
 conversas de pares duplicados e aborta o `upgrade` com `RuntimeError` — o
 mesmo padrão da migração de e-mails (T2). Prefere-se uma migração vermelha com
 instrução explícita a uma constraint criada "por cima" de dados que violam sua
-semântica (no Postgres isso nem seria possível; no SQLite, o
-`batch_alter_table` recriaria a tabela silenciosamente). O `batch_alter_table`
+semântica (no Postgres o `ADD CONSTRAINT` recusa a operação; no SQLite, o
+`batch_alter_table` recriaria a tabela e falharia na cópia das linhas com um
+``IntegrityError`` bruto, sem dizer o que precisa ser resolvido). O `batch_alter_table`
 cobre os dois dialetos: recria a tabela no SQLite, que não aceita
 `ADD CONSTRAINT`, e segue nativo no Postgres.
 

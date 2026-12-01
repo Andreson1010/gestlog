@@ -531,7 +531,7 @@ def test_migracao_aborta_com_conversas_duplicadas(
     _semear_conversa_do_par(engine, empresa_id, usuario_id)
 
     with pytest.raises(RuntimeError, match=conversa_repetida):
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, _REV_HISTORICO)
 
 
 def test_migracao_conversa_unica_round_trip(
@@ -547,7 +547,7 @@ def test_migracao_conversa_unica_round_trip(
     empresa_id, usuario_id = _semear_pai_de_conversa(engine)
     _semear_conversa_do_par(engine, empresa_id, usuario_id)
 
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, _REV_HISTORICO)
 
     assert _tem_constraint_conversa(engine)
     with pytest.raises(IntegrityError):

@@ -23,10 +23,13 @@ _CONSTRAINT = "uq_conversation_empresa_user"
 
 
 def _conversas_duplicadas(conexao: Connection) -> list[str]:
-    """Ids das conversas de pares (empresa_id, user_id) duplicados.
+    """Ids (em hex) das conversas de pares (empresa_id, user_id) duplicados.
 
-    A resolução manual é o procedimento do ADR da task T5: manter a conversa
-    mais recente de cada par e arquivar/excluir as demais.
+    O id é normalizado para hex sem traços: é como o SQLite o armazena (o
+    operador pode colar o valor direto na consulta) e o Postgres aceita o
+    mesmo formato como entrada de ``uuid``. A resolução manual é o
+    procedimento do ADR da task T5: manter a conversa mais recente de cada
+    par e arquivar/excluir as demais.
     """
     stmt = sa.text(
         "SELECT c.id FROM conversation c WHERE EXISTS ("
@@ -34,7 +37,7 @@ def _conversas_duplicadas(conexao: Connection) -> list[str]:
         "  WHERE d.empresa_id = c.empresa_id AND d.user_id = c.user_id"
         "  GROUP BY d.empresa_id, d.user_id HAVING count(*) > 1)"
     )
-    return [str(linha[0]) for linha in conexao.execute(stmt)]
+    return [str(linha[0]).replace("-", "") for linha in conexao.execute(stmt)]
 
 
 def upgrade() -> None:

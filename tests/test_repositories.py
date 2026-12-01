@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from gestlog.db.models import Empresa
+from gestlog.db.models import Conversation, Empresa
 from gestlog.repositories.catalog import (
     StockRepository,
     SupplierRepository,
@@ -217,7 +217,7 @@ def test_get_or_create_concorrente_tem_uma_linha(
     original = repo.get_by_user
     chamadas = 0
 
-    def _janela_de_corrida(empresa_id, user_id):
+    def _janela_de_corrida(empresa_id: UUID, user_id: UUID) -> Conversation | None:
         nonlocal chamadas
         chamadas += 1
         if chamadas == 1:

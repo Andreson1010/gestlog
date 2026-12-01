@@ -2,6 +2,9 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+## L-061 · 2026-12-01 · id no `match=` tem que bater com o FORMATO de saída do dialeto
+Gatilho/Erro: no achado do self-review da T5, `pytest.raises(RuntimeError, match=<id hex>)` do fail-fast casava só no SQLite — no Postgres o `str(uuid.UUID)` devolve o id COM traços (hex vira não-substring) e o teste estouraria no job Postgres do CI, que eu tinha adiado para o PR. Regra: mensagem de erro de migração que lista ids de coluna uuid → normalizar para UM formato canônico (`str(linha).replace("-", "")` = hex) e fazer o `match=` no mesmo formato; semear e casar nunca divergem (irmã da L-060, lado saída). Evidência: análise dos formatos hex vs tracejado + `test_migracao_aborta_com_conversas_duplicadas` verde após normalizar na migração.
+
 ## L-060 · 2026-12-01 · semeadura bruta tem que bater o binding por tipo de coluna
 Gatilho/Erro: no teste HST-04 (T5), semeei `conversation` via SQL cru com `user_id` como `uuid4().hex` — `get_by_user` voltou `None`. Causa: `Uuid` (SQLAlchemy) liga hex SEM traços, mas `GUID` (FastAPI Users) liga `str(uuid)` COM traços; a semeadura e a consulta usavam formatos divergentes. Regra: em semeadura bruta para colunas de id, conferir o bind processor do tipo da coluna (`Uuid` → `.hex`; `GUID` → `str(uuid)`) e usar o MESMO formato no INSERT e no parâmetro de consulta. Evidência: `test_leitura_devolve_a_conversa_mais_recente` vermelho→verde com `str(user_id)`.
 
