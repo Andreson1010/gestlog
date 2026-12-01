@@ -1,7 +1,7 @@
-# Contexto da Sessão — épico seguranca-sweep: T3 (PR #83) MERGEADA
+# Contexto da Sessão — épico seguranca-sweep: T3 mergeada; T5 pendente
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-11-30.
-> Branch: `feat/seguranca-sweep` · HEAD: `833c097`
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-01.
+> Branch: `feat/seguranca-sweep` · HEAD: `4ea0939` (memória; base de task: `833c097`)
 
 ## Estado atual
 
@@ -13,40 +13,25 @@
   remota). Próxima: **T5 → T4 → T6 → ACEITA**.
 - **Gates**: suite completa verde (2026-11-30): **663 passed, 3 skipped,
   99,10% cobertura** via `wsl -d Ubuntu` (L-057); black/ruff limpos; CI do PR
-  #83 verde nos 2 jobs (pytest Postgres incluído).
+  #83 verde nos 2 jobs (pytest Postgres incluído). Nada de código alterado
+  nesta sessão — gates não reexecutados (não verificado hoje).
 - **Modelos (tudo pago)**: builders/default `opencode-go/glm-5.3-flash`; revisor
   `code-reviewer-agent` em `opencode-go/deepseek-v4.1-flash`.
 - **Harness de dev**: `http://127.0.0.1:8000` (login `demo@gestlog.local` /
   `demo12345`), `serve_dev.py` fora do repo.
 - **Codegraph MCP** ativo (`opencode.json`, commit `8f2c097` via T3); índice
   local em `.codegraph/` (git-ignorado, com `.gitignore` interno protetor).
-- Handoff/LESSONS commitados localmente na integração (NÃO empurrados) —
-  entram no PR da T5.
+- Integração `feat/seguranca-sweep` **ahead 1** de origin (`4ea0939`, commit de
+  memória) — handoff/LESSONS NÃO empurrados; entram no PR da T5.
 
-## O que foi feito nesta sessão (2026-11-30) — CONCLUÍDO
+## O que foi feito nesta sessão (2026-12-01) — CONCLUÍDO
 
-- `/start` leu o handoff e validou contra o repo; divergências corrigidas no
-  arquivo (HEAD avançado, WIP do codegraph não listado).
-- **WIP do codegraph resolvido**: commit `8f2c097` (chore) — registro do MCP
-  `codegraph` em `opencode.json` + `.codegraph/` no `.gitignore`.
-- **Caminho "a" escolhido pelo autor**: consertos baratos do review do #83
-  antes do merge. Consertos em `4ac77ec`:
-  - `max(0, rowcount)` em `retencao.py:55` (evita propagar -1);
-  - doc-drift `design.md` — regex Unicode do `_EMAIL` e assinatura real de
-    `purgar_emails_de_convites(session, empresa_id, agora)`;
-  - docstring `_regras`/ADR corrigidos — ordem CNPJ↔CPF reclassificada como
-    defesa de documentação (máscaras disjuntas pelo `\b`); discriminante
-    comportamental real é `test_telefone_sem_mascara_de_onze_digitos_vira_documento`;
-  - limitação TLD IDN (`ana@empresa.рф`) documentada no ADR §4 (backlog);
-  - testes novos: `test_purgar_emails_de_convites_isola_entre_empresas` e
-    `test_excecao_inesperada_propaga_e_nada_e_commitado` (fail-closed, sem
-    commit parcial).
-- Gate local verde (663 passed, 99,10%) → CI verde (2 jobs) → **squash-merge
-  do PR #83** (`833c097`) → branch de task apagada (local + remota).
-- Handoff preservado na troca de branch por cópia byte-a-byte (checkout abortou
-  com CONTEXT.md sujo — lição L-058).
-- Lição nova registrada: **L-058**; LESSONS consolidada (detalhadas L-056..058,
-  resto em uma linha, ~40 linhas).
+- `/start`: handoff lido e validado contra o repo. Divergência única corrigida
+  no arquivo: cabeçalho apontava HEAD `833c097`; real era `4ea0939` (o próprio
+  commit de memória da sessão anterior). Resto do estado bateu (ahead 1, PDF
+  `??`, T1–T3 mergeadas).
+- `/end`: revalidado git status (idêntico ao de entrada) e gravado este handoff.
+- Nenhum código, teste ou doc de specs alterado nesta sessão.
 
 ## Decisões e regras (não esquecer)
 
@@ -57,6 +42,8 @@
 - **Git**: estado do working copy verificado pelo git do HOST — diff/stat do
   WSL em repo Windows é ruído CRLF em massa (L-055).
 - **Editar arquivos** SEM cmdlets de conteúdo pwsh (L-050) — usar Read/Edit/Write.
+- **Handoff sujo em checkout**: `gh pr merge` sem `--delete-branch` e troca de
+  branch com preservação por cópia byte-a-byte (L-058).
 - **Processo**: self-review → PR → code review independente → squash-merge;
   `main` nunca recebe push direto; feature-factory / ship-feature canônicos.
 - **Convite**: aceite só cria CONTA NOVA — jamais redefine senha de e-mail
@@ -83,9 +70,9 @@
 
 ## WIP local (não commitado)
 
-- Nada — handoff e LESSONS commitados localmente (commit de memória desta
-  sessão; entra no PR da T5). `main`/integração: o commit local NÃO está
-  empurrado.
+- ` M`: `.opencode/CONTEXT.md` — este handoff atualizado (2026-12-01). Commitar
+  na integração antes de cortar a branch da T5 (senão vira mudança suja no
+  checkout — risco L-058).
 - `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.pdf` (não rastreado
   de propósito, decisão do autor).
 - `.agents/skills/` e `skills-lock.json`: ignorados pelo git.
@@ -96,30 +83,36 @@
   não presentes nesta sessão. Nós/arestas/comunidades: **não verificado**.
 - `graphify-out/` LOCAL existe (grafo de 2026-09-21, commit `5845358f`) e é
   ignorado por design — não remover do `.gitignore` nem comitar.
-- Codegraph (substituto de leitura estrutural): índice local fresco em
-  `.codegraph/codegraph.db` (~10 MB); consultas via `codegraph_codegraph_explore`.
+- Codegraph (substituto de leitura estrutural): índice local em
+  `.codegraph/codegraph.db`; frescor não verificado nesta sessão (sem editas
+  de código, deve estar atual).
 
 ## Documentos de projeto relevantes
 
 - **Épico**: `docs/specs/features/seguranca-sweep/{spec,design,tasks}.md` —
-  tasks.md com T1–T3 `[x]`; design.md doc-drift RESOLVIDO nesta sessão
-  (regex §T3 + assinatura da purga).
+  tasks.md com T1–T3 `[x]`; design.md doc-drift RESOLVIDO na sessão de
+  2026-11-30 (regex §T3 + assinatura da purga).
 - **ADRs**: `docs/adr/seguranca-sweep-t{1,2,3}-*-self-review.md` — ADR da T3
-  editado nesta sessão (§2.1 ordem CNPJ↔CPF corrigida; §4 limitação TLD IDN).
+  editado em 2026-11-30 (§2.1 ordem CNPJ↔CPF; §4 limitação TLD IDN).
 - **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md`.
 - **Codebase**: `docs/specs/codebase/TESTING.md` (matriz Postgres).
-- **Memória**: `.opencode/LESSONS.md` (até L-058, consolidada ~40 linhas).
+- **Memória**: `.opencode/LESSONS.md` (até L-058, consolidada ~40 linhas;
+  nenhuma lição nova nesta sessão).
 - **Config**: `AGENTS.md`, `README.md`, `Makefile` intocados; `opencode.json`
-  alterado (codegraph MCP) — commitado em `8f2c097`.
+  com codegraph MCP — commitado em `8f2c097`.
 - **Skills**: `.opencode/skills/{build-with-tests,code-reviewer,feature-factory,
   git-workflow,ship-feature,write-fluid-hybrid-adr}` canônicas.
-- **Código tocado nesta sessão**: `src/gestlog/audit/retencao.py`,
+- **Código tocado (sessão de 2026-11-30)**: `src/gestlog/audit/retencao.py`,
   `src/gestlog/privacy/redacao.py`, `tests/audit/test_retencao.py`.
 
 ---
 
 # Histórico (sessões anteriores, resumido)
 
+- **2026-11-30 (T3, fechamento)**: consertos baratos do review do #83 em
+  `4ac77ec` (rowcount, doc-drift, testes de isolamento/fail-safe); gate verde
+  (663 passed, 99,10%) → CI verde → squash-merge PR #83 (`833c097`); branch de
+  task apagada; lição L-058; LESSONS consolidada.
 - **2026-11-26 (T3, parte 1)**: fix de e-mail Unicode (`9ffbbee`) + code
   review APPROVE do PR #83 (1 MEDIUM sancionado + 5 LOW). Handoff gravado.
 - **2026-11-25/26 (épico T1–T3)**: T1 quota/metering (PR #81) e T2 identidade

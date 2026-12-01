@@ -2,17 +2,17 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
-## L-058 · 2026-11-30 · pr-merge com handoff sujo aborta checkout local
-Gatilho/Erro: `gh pr merge --squash --delete-branch` em working copy com `.opencode/CONTEXT.md` modificado — o GitHub mergeou, mas o passo local de trocar para a branch base abortou ("changes would be overwritten by checkout"). Regra: com handoff sujo no fim de task, `gh pr merge` SEM `--delete-branch`; trocar de branch depois com preservação por cópia byte-a-byte (`Copy-Item` para temp → `git checkout -- <file>` → `git switch` → `git pull` → restaurar). Nunca cmdlets de conteúdo (L-050). Evidência: merge do PR #83 (`833c097`) — erro no checkout, estado recuperado e handoff reaplicado na integração.
+## L-060 · 2026-12-01 · semeadura bruta tem que bater o binding por tipo de coluna
+Gatilho/Erro: no teste HST-04 (T5), semeei `conversation` via SQL cru com `user_id` como `uuid4().hex` — `get_by_user` voltou `None`. Causa: `Uuid` (SQLAlchemy) liga hex SEM traços, mas `GUID` (FastAPI Users) liga `str(uuid)` COM traços; a semeadura e a consulta usavam formatos divergentes. Regra: em semeadura bruta para colunas de id, conferir o bind processor do tipo da coluna (`Uuid` → `.hex`; `GUID` → `str(uuid)`) e usar o MESMO formato no INSERT e no parâmetro de consulta. Evidência: `test_leitura_devolve_a_conversa_mais_recente` vermelho→verde com `str(user_id)`.
 
-## L-057 · 2026-11-25 · WSL sem distro explícita cai no docker-desktop
-Gatilho/Erro: chamei `wsl bash -lc` 3x no self-review da T3 — o distro DEFAULT do host é `docker-desktop` (sem bash); só `wsl -d Ubuntu bash -lc` funciona, e o `.venv` do repo é Linux (nunca invocar `uv`/`pytest` pelo shell do host). Regra: TODO comando de gate/WSL leva `-d Ubuntu` explicitamente. Evidência: gate verde na T3 (660 passed) via `-d Ubuntu`.
-
-## L-056 · 2026-11-25 · índice único novo sem auditar IntegrityError nas rotas
-Gatilho/Erro: o índice funcional `uq_user_email_ci` (T2) alargou a superfície de corrida de cadastro, mas a rota API `/onboarding` não capturava `IntegrityError` — corrida case-divergente devolvia 500. Regra: ao introduzir/restringir unicidade, auditar TODAS as rotas que gravam no recurso — handler de `IntegrityError` com rollback e resposta de conflito em cada uma. Evidência: `test_onboarding_corrida_de_email_retorna_409` + handler em `onboarding.py` (`3550264`).
+## L-059 · 2026-12-01 · BatchOperations não tem drop_unique_constraint
+Gatilho/Erro: no `downgrade` da migração 4 (T5) chamei `batch.drop_unique_constraint(...)` — `AttributeError: 'BatchOperations' object has no attribute 'drop_unique_constraint'`; 9 testes de migração pré-existentes caíram em cascata (o downgrade encadeado passa pela migração nova). Regra: no batch, exclusão de qualquer constraint é `batch.drop_constraint(nome, type_="unique")` (ou "check"/"fk") — só `create_unique_constraint` tem atalho próprio. Evidência: `test_migracao_conversa_unica_round_trip` + suíte de migrações verde (668 passed, 99,07%).
 
 ## Anteriores (uma linha por erro)
 
+- **L-058** (2026-11-30): pr-merge com handoff sujo aborta checkout local — `gh pr merge` SEM `--delete-branch`; trocar de branch depois com preservação por cópia byte-a-byte.
+- **L-057** (2026-11-25): TODO comando de gate/WSL leva `-d Ubuntu` explicitamente (default do host é docker-desktop, sem bash).
+- **L-056** (2026-11-25): ao introduzir/restringir unicidade, auditar TODAS as rotas que gravam no recurso — handler de `IntegrityError` com rollback e resposta de conflito em cada uma.
 - **L-055** (2026-11-25): diff/stat do WSL em repo Windows é ruído CRLF em massa ("260 arquivos") — estado de working copy verifica-se pelo git do HOST antes de qualquer reversão.
 - **L-054** (2026-11-25): tool call fake sem `id`/`type` recusa no AIMessage — TODA fake segue o formato canônico do AGENTS.md (`{"name","args","id","type":"tool_call"}`).
 - **L-053** (2026-11-25): stash não pega mudança já commitada — testar contra outra ref: `git restore --source <ref> -- <path>` (reverter com `--source HEAD` + `git status`).
