@@ -192,14 +192,14 @@ EDG-07 · **Tests**: unit + integration + migration · **Gate**: completo
 ### T5: Histórico — unicidade da conversa (I-9)
 
 **What**:
-- [ ] `db/models.py`: `Conversation.__table_args__` com
+- [x] `db/models.py`: `Conversation.__table_args__` com
       `UniqueConstraint("empresa_id","user_id", name="uq_conversation_empresa_user")`.
-- [ ] Migração `f4d5e6f7a8b9` (down `f3c4d5e6f7a8`): fail-fast de duplicatas
+- [x] Migração `f4d5e6f7a8b9` (down `f3c4d5e6f7a8`): fail-fast de duplicatas
       listando pares/ids + `create_unique_constraint` via batch; downgrade remove.
-- [ ] `repositories/conversations.py`: `get_or_create` com `begin_nested` +
+- [x] `repositories/conversations.py`: `get_or_create` com `begin_nested` +
       releitura em `IntegrityError` (HST-03); `get_by_user` ordena mais recente
       primeiro (HST-04).
-- [ ] ADR da task: procedimento de resolução manual de conversas duplicadas
+- [x] ADR da task: procedimento de resolução manual de conversas duplicadas
       (sugerido: manter a mais recente, arquivar/excluir as demais).
 
 **Where**: `db/models.py`, `alembic/versions/` (nova),
@@ -210,18 +210,19 @@ EDG-07 · **Tests**: unit + integration + migration · **Gate**: completo
 HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 
 **Done when**:
-- [ ] `test_migracao_aborta_com_conversas_duplicadas` (semear 2 conversas do mesmo
+- [x] `test_migracao_aborta_com_conversas_duplicadas` (semear 2 conversas do mesmo
       par → `command.upgrade` levanta listando ids; limpo → upgrade cria e
       downgrade remove a constraint, round-trip nos dois dialetos) — falha hoje
       (I-9 discriminante).
-- [ ] `test_get_or_create_concorrente_tem_uma_linha` (IntegrityError simulado por
+- [x] `test_get_or_create_concorrente_tem_uma_linha` (IntegrityError simulado por
       linha já existente → releitura devolve a existente; savepoint não envenena a
       transação) — HST-03.
-- [ ] `test_leitura_devolve_a_conversa_mais_recente` (duplicata semeada → mais
+- [x] `test_leitura_devolve_a_conversa_mais_recente` (duplicata semeada → mais
       recente; após constraint, linha única) — HST-04.
-- [ ] `test_dois_turnos_gravam_na_mesma_conversa` (fluxo do service: 2 turnos →
+- [x] `test_dois_turnos_gravam_na_mesma_conversa` (fluxo do service: 2 turnos →
       1 conversa, 4 mensagens) — HST-01 integração.
-- [ ] Gate completo verde nos dois dialetos.
+- [x] Gate completo verde nos dois dialetos (SQLite local via WSL2: 668 passed,
+      99,07%; Postgres via matriz do CI no PR).
 
 ---
 

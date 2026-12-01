@@ -245,9 +245,18 @@ class CatalogoHistorico(Base):
 
 
 class Conversation(Base):
-    """Conversa de um usuário dentro de um empresa."""
+    """Conversa de um usuário dentro de um empresa.
+
+    O par ``(empresa_id, user_id)`` é único (I-9): cada usuário tem exatamente
+    uma conversa ativa por empresa. A constraint impede que corridas do
+    ``get_or_create`` criem linhas duplicadas e fragmentem o histórico do
+    usuário entre conversas concorrentes.
+    """
 
     __tablename__ = "conversation"
+    __table_args__ = (
+        UniqueConstraint("empresa_id", "user_id", name="uq_conversation_empresa_user"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     empresa_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("empresa.id"))

@@ -7,10 +7,11 @@ from uuid import UUID, uuid4
 
 import pytest
 from apoio import criar_usuario
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from gestlog.db.models import Empresa
+from gestlog.db.models import Conversation, Empresa
 from gestlog.repositories.catalog import (
     StockRepository,
     SupplierRepository,
@@ -196,6 +197,83 @@ def test_conversation_get_or_create_reutiliza_conversa(db_session: Session) -> N
     assert segunda.id == primeira.id
     assert repo.get_by_user(t1, user_id).id == primeira.id
     assert repo.get_by_user(t1, uuid4()) is None
+
+
+def test_get_or_create_concorrente_tem_uma_linha(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HST-03: o INSERT perdido na corrida reencontra a conversa do vencedor.
+
+    A janela da corrida é simulada escondendo a linha já gravada da primeira
+    releitura; o ``IntegrityError`` da constraint é absorvido pelo savepoint e
+    a transação segue utilizável (sem linha pendente envenenada).
+    """
+    t1, _ = _dois_empresas(db_session)
+    user_id = criar_usuario(db_session)
+    repo = ConversationRepository(db_session)
+    vencedora = repo.get_or_create(t1, user_id)
+    db_session.commit()
+
+    original = repo.get_by_user
+    chamadas = 0
+
+    def _janela_de_corrida(empresa_id: UUID, user_id: UUID) -> Conversation | None:
+        nonlocal chamadas
+        chamadas += 1
+        if chamadas == 1:
+            return None
+        return original(empresa_id, user_id)
+
+    monkeypatch.setattr(repo, "get_by_user", _janela_de_corrida)
+
+    perdida = repo.get_or_create(t1, user_id)
+
+    monkeypatch.undo()
+    db_session.commit()
+
+    assert perdida.id == vencedora.id
+    assert len(repo.list(t1)) == 1
+
+
+def test_leitura_devolve_a_conversa_mais_recente(db_session: Session) -> None:
+    """HST-04: com pares duplicados (pré-migração), a leitura fica na mais recente.
+
+    Semear duplicatas exige contornar a constraint atual: a ordem da leitura é
+    verificada sobre um espelho sem a constraint (schema pré-migração T5).
+    """
+    empresa_id, user_id = uuid4(), uuid4()
+    antiga, recente = uuid4().hex, uuid4().hex
+    motor = create_engine("sqlite+pysqlite://")
+    with motor.begin() as conexao:
+        conexao.execute(
+            text(
+                "CREATE TABLE conversation (id CHAR(32) PRIMARY KEY, "
+                "empresa_id CHAR(32), user_id CHAR(32), created_at TIMESTAMP)"
+            )
+        )
+        for id_conversa, quando in (
+            (antiga, "2026-01-01 00:00:00.000000"),
+            (recente, "2026-02-01 00:00:00.000000"),
+        ):
+            conexao.execute(
+                text(
+                    "INSERT INTO conversation (id, empresa_id, user_id, created_at) "
+                    "VALUES (:id, :empresa, :usuario, :quando)"
+                ),
+                {
+                    "id": id_conversa,
+                    "empresa": empresa_id.hex,
+                    "usuario": str(user_id),
+                    "quando": quando,
+                },
+            )
+    with Session(motor) as sessao:
+        conversa = ConversationRepository(sessao).get_by_user(empresa_id, user_id)
+
+    motor.dispose()
+
+    assert conversa is not None
+    assert conversa.id == UUID(recente)
 
 
 class _RelogioTravado(datetime):
