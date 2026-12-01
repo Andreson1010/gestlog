@@ -447,6 +447,28 @@ def test_answer_acumula_turnos_na_mesma_conversa(
     assert "r2" in turnos[1].resposta
 
 
+def test_dois_turnos_gravam_na_mesma_conversa(
+    db_session: Session, fake_model_cls: type
+) -> None:
+    """HST-01: dois turnos do serviço reusam a única conversa do par."""
+    empresa = _empresa(db_session, "A")
+    usuario = criar_usuario(db_session)
+    servico = _service(
+        db_session,
+        fake_model_cls(routes=["estoque", "FINISH"], final="sem base"),
+        empresa,
+        usuario,
+    )
+    servico.answer("primeira")
+    servico.answer("segunda")
+
+    conversas = ConversationRepository(db_session).list(empresa)
+    mensagens = MessageRepository(db_session).list_by_conversation(conversas[0].id)
+
+    assert len(conversas) == 1
+    assert [mensagem.papel for mensagem in mensagens] == ["user", "assistant"] * 2
+
+
 def test_historico_isola_entre_empresas(
     db_session: Session, fake_model_cls: type
 ) -> None:

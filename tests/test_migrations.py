@@ -473,6 +473,92 @@ def test_migracao_retention_constraint_round_trip(
     _semear_empresa_retention(engine, 0)
 
 
+_REV_HISTORICO = "f4d5e6f7a8b9"
+
+
+def _semear_pai_de_conversa(engine: Engine) -> tuple[str, str]:
+    """Grava empresa e usuário pais das conversas da migração T5."""
+    empresa_id = uuid4().hex
+    usuario_id = str(uuid4())
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO empresa (id, nome, retention_days, created_at) "
+                "VALUES (:id, 'A', NULL, CURRENT_TIMESTAMP)"
+            ),
+            {"id": empresa_id},
+        )
+        conn.execute(
+            text(
+                'INSERT INTO "user" (id, email, hashed_password, is_active, '
+                "is_superuser, is_verified) "
+                "VALUES (:id, 'a@x.com', 'x', TRUE, FALSE, TRUE)"
+            ),
+            {"id": usuario_id},
+        )
+    return empresa_id, usuario_id
+
+
+def _semear_conversa_do_par(engine: Engine, empresa_id: str, usuario_id: str) -> str:
+    """Grava uma conversa do par dado (semeadura bruta) e devolve o id."""
+    id_conversa = uuid4().hex
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO conversation (id, empresa_id, user_id, created_at) "
+                "VALUES (:id, :empresa, :usuario, CURRENT_TIMESTAMP)"
+            ),
+            {"id": id_conversa, "empresa": empresa_id, "usuario": usuario_id},
+        )
+    return id_conversa
+
+
+def _tem_constraint_conversa(engine: Engine) -> bool:
+    """Presença da constraint única de conversa no catálogo do dialeto."""
+    unicas = inspect(engine).get_unique_constraints("conversation")
+    return "uq_conversation_empresa_user" in {u["name"] for u in unicas}
+
+
+def test_migracao_aborta_com_conversas_duplicadas(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """Pares (empresa, usuário) duplicados abortam o upgrade listando ids (I-9)."""
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_RETENCAO)
+    engine = create_engine(db_url)
+    empresa_id, usuario_id = _semear_pai_de_conversa(engine)
+    conversa_repetida = _semear_conversa_do_par(engine, empresa_id, usuario_id)
+    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    with pytest.raises(RuntimeError, match=conversa_repetida):
+        command.upgrade(cfg, "head")
+
+
+def test_migracao_conversa_unica_round_trip(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """Sem duplicatas: constraint nasce, recusa par repetido e some no downgrade.
+
+    HST-02/I-9.
+    """
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_RETENCAO)
+    engine = create_engine(db_url)
+    empresa_id, usuario_id = _semear_pai_de_conversa(engine)
+    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    command.upgrade(cfg, "head")
+
+    assert _tem_constraint_conversa(engine)
+    with pytest.raises(IntegrityError):
+        _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    command.downgrade(cfg, _REV_RETENCAO)
+
+    assert not _tem_constraint_conversa(create_engine(db_url))
+    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+
 def test_migracao_quota_da_empresa_coluna(alembic_config: tuple[Config, str]) -> None:
     """A coluna de quota nasce no upgrade, aceita NULL e some no downgrade (QUO-04)."""
     cfg, db_url = alembic_config
