@@ -12,6 +12,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import IntegrityError
 
 
 @pytest.fixture
@@ -361,6 +362,251 @@ def test_migracao_postgres_nao_altera_fk_user(
         _FKS_USER
     )
     assert [_contagem_join(engine, t, c) for t, c in _FKS_USER] == [1] * len(_FKS_USER)
+
+
+_REV_QUOTA = "f1a2b3c4d5e6"
+_REV_EMAIL_CI = "f2b3c4d5e6f7"
+_REV_RETENCAO = "f3c4d5e6f7a8"
+
+
+def _semear_usuarios(engine: Engine, emails: list[str]) -> None:
+    """Grava usuários com os e-mails dados (semeadura bruta para migrações)."""
+    with engine.begin() as conn:
+        for email in emails:
+            conn.execute(
+                text(
+                    'INSERT INTO "user" (id, email, hashed_password, is_active, '
+                    "is_superuser, is_verified) "
+                    "VALUES (:id, :email, 'x', TRUE, FALSE, TRUE)"
+                ),
+                {"id": str(uuid4()), "email": email},
+            )
+
+
+def _tem_indice_email_ci(engine: Engine) -> bool:
+    """Presença do índice funcional no catálogo (inspetor pula expressões)."""
+    if engine.dialect.name == "sqlite":
+        stmt = text(
+            "SELECT count(*) FROM sqlite_master "
+            "WHERE type = 'index' AND name = 'uq_user_email_ci'"
+        )
+    else:
+        stmt = text(
+            "SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_user_email_ci'"
+        )
+    with engine.connect() as conn:
+        return bool(conn.execute(stmt).scalar_one())
+
+
+def test_migracao_aborta_com_duplicatas_de_email(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """E-mails case-divergentes abortam o upgrade listando conflitos (IDT-02)."""
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_QUOTA)
+    engine = create_engine(db_url)
+    _semear_usuarios(engine, ["Ana@X.COM", "ana@x.com"])
+
+    with pytest.raises(RuntimeError, match="ana@x.com"):
+        command.upgrade(cfg, "head")
+
+
+def test_migracao_email_ci_indice_round_trip(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """Sem duplicatas: índice nasce, recusa colisão e some no downgrade (IDT-02)."""
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, "head")
+    engine = create_engine(db_url)
+
+    assert _tem_indice_email_ci(engine)
+
+    _semear_usuarios(engine, ["ana@x.com"])
+    with pytest.raises(IntegrityError):
+        _semear_usuarios(engine, ["Ana@X.COM"])
+
+    command.downgrade(cfg, _REV_QUOTA)
+
+    assert not _tem_indice_email_ci(engine)
+    _semear_usuarios(engine, ["Ana@X.COM"])
+
+
+def _tem_constraint_retention(engine: Engine) -> bool:
+    """Presença da check constraint de retenção no catálogo do dialeto."""
+    checks = inspect(engine).get_check_constraints("empresa")
+    return "ck_empresa_retention_positiva" in {c["name"] for c in checks}
+
+
+def _semear_empresa_retention(engine: Engine, retention_days: int | None) -> None:
+    """Grava uma empresa com o prazo dado (semeadura bruta para migrações)."""
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO empresa (id, nome, retention_days, created_at) "
+                "VALUES (:id, 'A', :prazo, CURRENT_TIMESTAMP)"
+            ),
+            {"id": str(uuid4()), "prazo": retention_days},
+        )
+
+
+def test_migracao_retention_constraint_round_trip(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """A constraint nasce no upgrade, recusa 0 e some no downgrade (PII-04)."""
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_EMAIL_CI)
+
+    inspetor = inspect(create_engine(db_url))
+    antes = {c["name"] for c in inspetor.get_check_constraints("empresa")}
+    assert "ck_empresa_retention_positiva" not in antes
+
+    command.upgrade(cfg, "head")
+
+    engine = create_engine(db_url)
+    assert _tem_constraint_retention(engine)
+    with pytest.raises(IntegrityError):
+        _semear_empresa_retention(engine, 0)
+
+    command.downgrade(cfg, _REV_EMAIL_CI)
+
+    assert not _tem_constraint_retention(engine)
+    _semear_empresa_retention(engine, 0)
+
+
+_REV_HISTORICO = "f4d5e6f7a8b9"
+
+
+def _semear_pai_de_conversa(engine: Engine) -> tuple[str, str]:
+    """Grava empresa e usuário pais das conversas da migração T5."""
+    empresa_id = uuid4().hex
+    usuario_id = str(uuid4())
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO empresa (id, nome, retention_days, created_at) "
+                "VALUES (:id, 'A', NULL, CURRENT_TIMESTAMP)"
+            ),
+            {"id": empresa_id},
+        )
+        conn.execute(
+            text(
+                'INSERT INTO "user" (id, email, hashed_password, is_active, '
+                "is_superuser, is_verified) "
+                "VALUES (:id, 'a@x.com', 'x', TRUE, FALSE, TRUE)"
+            ),
+            {"id": usuario_id},
+        )
+    return empresa_id, usuario_id
+
+
+def _semear_conversa_do_par(engine: Engine, empresa_id: str, usuario_id: str) -> str:
+    """Grava uma conversa do par dado (semeadura bruta) e devolve o id."""
+    id_conversa = uuid4().hex
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO conversation (id, empresa_id, user_id, created_at) "
+                "VALUES (:id, :empresa, :usuario, CURRENT_TIMESTAMP)"
+            ),
+            {"id": id_conversa, "empresa": empresa_id, "usuario": usuario_id},
+        )
+    return id_conversa
+
+
+def _tem_constraint_conversa(engine: Engine) -> bool:
+    """Presença da constraint única de conversa no catálogo do dialeto."""
+    unicas = inspect(engine).get_unique_constraints("conversation")
+    return "uq_conversation_empresa_user" in {u["name"] for u in unicas}
+
+
+def test_migracao_aborta_com_conversas_duplicadas(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """Pares (empresa, usuário) duplicados abortam o upgrade listando ids (I-9).
+
+    EDG-09: TODOS os ids das linhas conflitantes (plural) constam na mensagem.
+    """
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_RETENCAO)
+    engine = create_engine(db_url)
+    empresa_id, usuario_id = _semear_pai_de_conversa(engine)
+    primeira = _semear_conversa_do_par(engine, empresa_id, usuario_id)
+    segunda = _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    with pytest.raises(RuntimeError) as erro:
+        command.upgrade(cfg, _REV_HISTORICO)
+    assert primeira in str(erro.value)
+    assert segunda in str(erro.value)
+
+
+def test_migracao_conversa_unica_round_trip(
+    alembic_config: tuple[Config, str],
+) -> None:
+    """Sem duplicatas: constraint nasce, recusa par repetido e some no downgrade.
+
+    HST-02/I-9.
+    """
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, _REV_RETENCAO)
+    engine = create_engine(db_url)
+    empresa_id, usuario_id = _semear_pai_de_conversa(engine)
+    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    command.upgrade(cfg, _REV_HISTORICO)
+
+    assert _tem_constraint_conversa(engine)
+    with pytest.raises(IntegrityError):
+        _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+    command.downgrade(cfg, _REV_RETENCAO)
+
+    assert not _tem_constraint_conversa(create_engine(db_url))
+    _semear_conversa_do_par(engine, empresa_id, usuario_id)
+
+
+def test_migracao_quota_da_empresa_coluna(alembic_config: tuple[Config, str]) -> None:
+    """A coluna de quota nasce no upgrade, aceita NULL e some no downgrade (QUO-04)."""
+    cfg, db_url = alembic_config
+    command.upgrade(cfg, "e8a1c5d9f3b7")
+
+    antes = {c["name"] for c in inspect(create_engine(db_url)).get_columns("empresa")}
+    assert "token_quota_mensal" not in antes
+
+    command.upgrade(cfg, "head")
+
+    engine = create_engine(db_url)
+    depois = {c["name"] for c in inspect(engine).get_columns("empresa")}
+    assert "token_quota_mensal" in depois
+
+    empresa_com_quota = uuid4().hex
+    empresa_sem_quota = uuid4().hex
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO empresa (id, nome, token_quota_mensal, retention_days, "
+                "created_at) VALUES (:id, 'ComQuota', 500, NULL, CURRENT_TIMESTAMP)"
+            ),
+            {"id": empresa_com_quota},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO empresa (id, nome, retention_days, created_at) "
+                "VALUES (:id, 'SemQuota', NULL, CURRENT_TIMESTAMP)"
+            ),
+            {"id": empresa_sem_quota},
+        )
+        lidas = dict(
+            conn.execute(text("SELECT nome, token_quota_mensal FROM empresa")).all()
+        )
+    assert lidas["ComQuota"] == 500
+    assert lidas["SemQuota"] is None
+
+    command.downgrade(cfg, "e8a1c5d9f3b7")
+
+    sem_coluna = {
+        c["name"] for c in inspect(create_engine(db_url)).get_columns("empresa")
+    }
+    assert "token_quota_mensal" not in sem_coluna
 
 
 def test_convite_tem_tabela_e_upgrade_downgrade_simetricos(

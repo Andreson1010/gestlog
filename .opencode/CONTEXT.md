@@ -1,147 +1,168 @@
-# Contexto da Sessão — revisão de modelos + follow-ups do PR #74
+# Contexto da Sessão — ÉPICO SEGURO COMPLETO: ACEITA mergeada (falta release v0.5.0)
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-10-26.
-> Branch: `chore/followups-review-76` @ `10575e1`+fix (PR #77; base `main` @ `bce9c48`).
-> Após o squash-merge do #77, `main` passa a apontar para o squash deste PR.
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
+> Branch atual: `feat/seguranca-sweep` · head `19c19f0` (squash do PR #87).
+> **PR #87 MERGEADO** (squash, CI 2/2 verde incl. matriz Postgres).
+> Working copy: só `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??`
+> (intencional). Branch `feat/sec-aceita` apagada localmente.
 
 ## Estado atual
 
-- **gestlog**: fluxo multiagente LangGraph (supervisor + transporte/fornecedores/estoque)
-  com tools `@tool`. Remote `origin` = https://github.com/Andreson1010/gestlog (privado).
-- `main` @ `bce9c48` (pós-merge do #76; o #77 soma o squash próprio); tags
-  `v0.1.0`..`v0.4.0`; `pyproject`/`uv.lock` em **0.4.0**.
-- **PR #74 MERGED** (squash `24128ac`): a suíte roda em Postgres no CI (matriz de dialetos;
-  AD-031 no STATE). **PR #75 MERGED** (squash `7d7999f`): follow-ups do review do #74.
-  Branches apagadas (local e remota). **PR #76 MERGED** (squash `bce9c48`): WIP de
-  config/docs (modelos pagos, permissão do revisor, memória de sessão, ADR didático)
-  comitado em 3 commits; branch `chore/wip-pos-74` apagada.
-- **PR #76** — code review independente: **APPROVE** (0 CRITICAL/HIGH, 1 MEDIUM + 3 LOW);
-  M-1 (handoff defasado no CONTEXT) corrigido em `7d58e04` — lição **L-042**;
-  follow-ups LOW (sandbox do pytest no revisor; realocar regra da L-033) registrados
-  nos "Próximos passos". Resquício no pwsh: `rg` não existe — usar cmdlets/Grep.
-- **Modelos (tudo pago)**: default do projeto e builders em `opencode-go/glm-5.3-flash`;
-  revisor `code-reviewer-agent` em `opencode-go/deepseek-v4.1-flash` (independência real
-  de lab). Ambos testados OK após a renovação da key do `opencode-go`.
-- Stack (AD-007): FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users;
-  LLM via endpoint compatível com OpenAI (Ollama local por padrão).
-- **Harness de dev**: `http://127.0.0.1:8000` (login `demo@gestlog.local` / `demo12345`),
-  `serve_dev.py` fora do repo.
+- **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
+  FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
+- **ÉPICO FECHADO**: T1 (#81) a T6 (#86) + **ACEITA (#87) — 7/7 mergeadas**.
+  Todas as Success Criteria do spec `[x]` (incl. gate nos dois dialetos).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
+- **Self-review (fase 5.5)**: `docs/adr/aceita-self-review.md`; achado corrigido
+  (teste 1 extraído 66→46 linhas via `_assert_pii_redigida` +
+  `_segundo_turno_na_mesma_conversa`; lição L-066 em `LESSONS.md`).
+- **Code review independente (PR #87)**: 0 Critical, 1 Important + 6 Minor.
+  Important (checkboxes de gate antecipados) e 4 Minor CORRIGIDOS em commit novo:
+  spec.md/tasks.md separados em "SQLite `[x]` / Postgres `[ ]`"; docstring do
+  teste 1 honesta (C-1+I-5+I-9); tool de tenant lida via `tools_por_dominio()`
+  (não `model.bound_tools`, que só guarda o último especialista); semente de
+  quota imune a virada de mês; asserção do evento `recomendacao` na auditoria.
+- **Minor NÃO corrigidos** (para o usuário decidir):
+  1. `opencode.json` catch-all `bash "*": "ask"` na raiz — risco L-040 de
+     travar subagente (builders usam `git -C ...` que não casa com allowlist).
+     Sugestão do revisor: catch-all `deny` + allows read-only. É config do
+     harness da sessão anterior — mudar só com aval do usuário.
+  2. Helpers `_tool_comum`/`_texto_recebido` duplicam os de
+     `tests/copilot/test_service.py` — precedente de `test_f1_mvp.py`; deixar.
+- **Gate**: SQLite local verde (693 passed, 3 skipped, 99,08%); **falta a
+  matriz Postgres do CI** no PR (critério `[ ]` no spec/tasks — só vira `[x]`
+  com CI verde).
+- Migrações no head da integração: `5f1c4d61cc86` → … → `f4d5e6f7a8b9` (T5).
+  T4/T6/ACEITA não têm migração.
 
-## O que foi feito nesta sessão
+## Divergências corrigidas no mapa discriminante (verificado via git grep)
 
-- **Code review desbloqueado**: causa dos 3 travamentos do `code-reviewer-agent` era
-  `bash "*": ask` (em subagente não-interativo o pedido de aprovação bloqueia a tool call).
-  Trocado por allowlist read-only + catch-all `deny` em
-  `.opencode/agent/code-reviewer-agent.md`; lição **L-040**.
-- **Modelos verificados**: `opencode/*-free` existem e respondem, mas o GLM free é
-  200K/32K e lento (7–196 s); o DeepSeek free foi rápido. Usuário decidiu **tudo pago**;
-  config ajustada/validada (após ida-e-volta registrada em **L-039**).
-- **PR #74**: code review independente → **APPROVE** (0 CRITICAL/HIGH, 1 MEDIUM + 3 LOW);
-  squash-merge `24128ac`; branch `refactor/postgres-no-ci` apagada. O LOW-4 era **válido**
-  (`.opencode/CONTEXT.md`/`LESSONS.md` estavam no commit) — meu descarte inicial foi
-  corrigido; lição **L-041**.
-- **PR #75 (follow-ups)**: `PRAGMA foreign_keys=ON` no SQLite do `db_session` (+ teste
-  ancorado em FK órfã), `pythonpath = ["src", "tests"]`, nota de `CONNECT`/`postgres` no
-  `TESTING.md`; ADR `docs/adr/pr74-review-followups-self-review.md`; self-review + code
-  review **APPROVE** (2 LOW documentais corrigidos); squash-merge `7d7999f`.
-- **Gates**: SQLite **573 passed, 1 skipped, 99.23%**; Postgres **573 passed, 1 skipped**;
-  CI `quality` + `postgres` verdes nos dois PRs.
-- **Documento didático**: `docs/adr/pr74-review-followups-explicacao.md` criado;
-  commitado no PR #76 (commit `895fafc`), com linhas do `ci.yml` corrigidas no review.
+- `test_prod_recusa_segredo_default_e_curto` (nome citado em tasks.md:289-300)
+  NÃO existe — na real são dois: `test_prod_rejeita_segredo_de_dev` +
+  `test_prod_rejeita_segredo_curto` (tests/test_config.py:53,58).
+- `test_tokens_sem_metadata_sao_estimados_nunca_zero` vive em
+  `tests/agents/test_base.py` (não em metering, como o mapa antigo dizia).
+- Os outros 21 nomes existem e foram verificados. Success Criteria do spec.md
+  e o bloco ACEITA de tasks.md ATUALIZADOS com os nomes reais + checkbox
+  do teste de aceitação marcado (`[x]` com gate verde).
+
+## Plano do teste de aceitação (EXECUTADO)
+
+Arquivo `tests/acceptance/test_seguranca_sweep.py` (padrão `db_session` +
+`fake_model_cls` de `tests/copilot/test_service.py`, `_tool_comum` incluso),
+exatamente como planejado no rascunho da sessão anterior — ver "Estado atual".
+O mapa VERIFICADO dos testes discriminantes (C-1 + I-1..I-13) agora mora no
+Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar aqui.
 
 ## Decisões e regras (não esquecer)
 
-- **Modelos**: builders/default `opencode-go/glm-5.3-flash`; revisor
-  `opencode-go/deepseek-v4.1-flash` (lab independente). Free tier: 200K/32K, lento,
-  promo temporária — não usar sem confirmar trade-off.
-- **Subagente**: nunca `bash "*": ask`; allowlist read-only explícita + `deny`
-  (falha rápida); **negação por flag casa a flag em QUALQUER posição** (`git diff
-  *--output*`) e DEVE vir DEPOIS dos allows — última regra vence (ver L-043);
-  mudança em `.opencode/agent/*` só vale em sessão nova; prompt sem
-  pipe/variável/backtick/script no pwsh.
-- **FK no SQLite de teste**: pragma só no `db_session` (`tests/conftest.py:104-116`,
-  chamado em `:130`), **nunca** em `build_engine` — produção é Postgres
-  (`src/gestlog/config.py:34`) e `libs` não muda por requisito de teste.
-- **FK para `user.id` usa `GUID`** (não `Uuid`): `Uuid` grava hex 32 no SQLite e quebra
-  JOIN com o FastAPI Users.
-- **Relatórios**: empresa de `exigir_papel(*PAPEIS_APROVADORES)` (nunca URL/query);
-  401 sem sessão, 403 operador, 404 domínio inválido, 422 `de > ate`/data malformada;
-  recorte UTC inclusivo; CSV `;`/`utf-8-sig`/RFC 4180: o **texto de cada célula
-  do CSV é idêntico ao texto da célula correspondente na tela, EXCETO a
-  neutralização de fórmulas** — célula que começa com `= + - @` (ou tab/CR)
-  recebe `'` como prefixo no CSV (`csv_relatorios.py::neutralizar`; contrato
-  anti CSV-injection). Sem formatador única compartilhada — o contrato é
-  textual; cobertura: teste de aceitação por domínio compara linhas do CSV com
-  a tabela HTML (estoque: `test_relatorios_export.py` — fórmulas em `:178-195`;
-  transporte: `:78`; fornecedores: `test_relatorios_fornecedores.py`).
-- **Processo**: self-review (`developer-self-reviewer` + ADR) → PR → code review
-  independente (`code-reviewer-agent`, só reporta) → squash-merge. `main` **nunca**
-  recebe push direto.
-- **Supervisor anti-loop**: repetir especialista → `FINISH`. Memória de erros em
-  `.opencode/LESSONS.md`.
+- **Permissões opencode (formato V2)**: action de tool MCP = `<server>_<tool>`
+  (hífen preservado), wildcard `chrome-devtools_*` funciona; `agents.<id>`
+  mergeia com o `.md` do mesmo ID (last-match vence). Não misturar V1/V2 no
+  MESMO arquivo de agente.
+- **Config do opencode não é hot-reload** — reiniciar a sessão após editar
+  `opencode.json` ou `.md` de agente/skill.
+- **Gate local**: sempre WSL2 (`wsl -d Ubuntu bash -lc "cd /mnt/c/Users/ander/
+  8_projetos/gestlog && uv run ..."`); host Windows bloqueado pelo SAC
+  (L-035/L-057). `.venv` sumido: `uv sync --extra dev`.
+- **Git**: estado do working copy pelo git do HOST (L-055). `rg` NÃO existe no
+  pwsh (L-034) — usar Grep/`git grep`/`Select-String`.
+- **Editar arquivos** SEM cmdlets de conteúdo pwsh (L-050) — usar Read/Edit/Write.
+- **Editar JSON/YAML**: string-match pode cair no pai errado — verificar o
+  CAMINHO da chave após editar (L-065).
+- **Checkbox `[x]`** só com código escrito E gate verde (L-044/45) — o mapa
+  discriminante acima só vira `[x]` no spec/tasks depois da suite passar.
+- **Processo**: self-review → PR → code review independente → consertos →
+  squash-merge; `main` nunca recebe push direto. PR da ACEITA leva os 6 `M`
+  de memória junto (precedente).
+- **Codegraph**: `codegraph_codegraph_explore` é a primeira ferramenta para
+  entender/editar código.
 
 ## Próximos passos / bloqueios
 
-1. **Follow-ups do review do #76** (LOW) — **concluídos no PR #77** (branch
-   `chore/followups-review-76`): `git fetch origin` exato na allowlist do revisor +
-   nota de fronteira de confiança do pytest (L-1); regra da L-033 realocada na
-   seção Relatórios acima com exceção de neutralização de fórmulas + teste novo
-   `test_for_33` (fornecedores CSV×tela) (L-3). O review do próprio #77 endureceu
-   a allowlist por 3 rodadas (fetch exato, `git branch` restrito, negações por
-   flag em qualquer posição) — lição **L-043**.
-   **Pendente pós-merge**: a allowlist nova só entra em vigor em SESSÃO NOVA (config
-   é snapshot no início); no próximo review, conferir o ruleset efetivo com
-   `opencode debug agent`. `ship-feature` passo 5 manda sincronizar a base antes do spawn.
-2. **Débitos** (nenhum em andamento):
-   - `String(4000)`/`Text` (migração pontual em `message.conteudo_redigido`/`recommendation.texto`);
-   - flake de `created_at` empatado em `tests/copilot/test_service.py` (pré-existente, Windows);
-   - T23/AD-019 (botões no turno ao vivo + ordenação monotônica); rate limiting/convite
-     por token (AD-015); empresa ativa; `evals/` no CI.
-3. **Gate local via WSL2**: `wsl -d Ubuntu -u root -- gestlog-gate` → **573 passed, 99.23%**;
-   focado `... gestlog-gate tests/test_db.py --no-cov -q`; Postgres:
-   `wsl -d Ubuntu -u root -- bash /mnt/c/Users/ander/AppData/Local/Temp/opencode/gestlog-pg-gate.sh`
-   (Docker `gestlog-pg`, porta 5433).
-4. **Sem bloqueios ativos.**
+1. **PR de release** `feat/seguranca-sweep → main` + tag `v0.5.0` (épico
+   completo: 7/7 PRs mergeados; PR de release documentado conforme fluxo de
+   feature do AGENTS.md — item restante do "Checklist final do épico").
+2. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
+   `opencode.json` (L-040 — risco de travar subagente, achado Minor do review
+   do PR #87)? (b) instalar as outras 16 skills de
+   `intense-visions/harness-engineering`?
+3. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
 
 ## WIP local (não commitado)
 
-- Limpo após o commit deste PR (branch `chore/followups-review-76`): nada pendente
-  além do PDF abaixo.
-- `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.pdf` (não rastreado de
-  propósito, decisão do autor).
+- ` M` (memória/config, sessão 2026-12-03 — harness): `opencode.json`
+  (MCPs + agents.permissions + permission na raiz),
+  `.opencode/agent/{backend-builder,frontend-builder,developer-self-reviewer}.md`,
+  `.opencode/skills/feature-factory/SKILL.md`, `.opencode/LESSONS.md` (L-065).
+- ` M` (ACEITA, sessão 2026-12-04): `.opencode/CONTEXT.md` (este handoff),
+  `docs/specs/features/seguranca-sweep/{spec,tasks}.md` (discriminantes +
+  checkboxes).
+- `??` novos: `tests/acceptance/test_seguranca_sweep.py` (código da ACEITA);
+  `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` (convertido do PDF pela
+  sessão 2026-12-04; não rastreado de propósito, decisão do autor).
+- `.agents/skills/`, `skills-lock.json`, `.playwright-mcp/`: ignorados pelo git.
 
 ## Artefatos do graphify
 
-- **graphify indisponível** — verificado agora: `opencode mcp list` → `graphify failed`
-  ("MCP error -32000: Connection closed"); a config aponta para
-  `C:\Users\ander\8_projetos\medasist\graphify-out\graph.json` (projeto errado).
-  `list_mcp_resources` e `list_mcp_resource_templates` → `[]`. Números **não verificados**
-  — não inventar.
+- **Graphify indisponível** — MCP removido da config no PR #78; ferramentas não
+  presentes nesta sessão. Nós/arestas/comunidades: **não verificado**.
+- `graphify-out/` LOCAL existe (grafo de 2026-09-21) e é ignorado por design —
+  não remover do `.gitignore` nem comitar.
+- Codegraph (substituto): usado nesta sessão para explorar service/metering/
+  repositories/conftest; índice fresco nos módulos lidos (nenhum editado).
 
 ## Documentos de projeto relevantes
 
-- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md` (STATE contém AD-031).
-- **Codebase**: `docs/specs/codebase/TESTING.md` (matriz Postgres + `CONNECT` + pragma).
-- **Features**: `docs/specs/features/{f1-mvp,f2-hitl,ui-beautifului,relatorios-operacionais}/*`.
-- **ADRs**: `docs/adr/` (43 arquivos; desta sessão:
-  `pr74-review-followups-self-review.md` e `pr74-review-followups-explicacao.md`).
-- **Business**: `docs/business/PRD.md`; PDF `KipperDev-Guia-Seguranca-Vibe-Coding.pdf`
-  (não rastreado).
-- **Config/skills**: `AGENTS.md`, `README.md`, `Makefile`, `opencode.json`,
-  `.opencode/{agent,skills,plugin}/`.
-- **Mudou nesta sessão**: `AGENTS.md`, `opencode.json`, 3 `.opencode/agent/*.md`,
-  `.opencode/skills/ship-feature/SKILL.md`, `.opencode/LESSONS.md`,
-  `docs/adr/pr74-review-followups-{self-review,explicacao}.md`,
-  `docs/specs/codebase/TESTING.md`, `tests/{conftest,test_db}.py`, `pyproject.toml`.
-  O #74 (mergeado agora) também trouxe `STATE.md`, `README.md` e `.github/workflows/ci.yml`.
+- **Épico**: `docs/specs/features/seguranca-sweep/{spec,design,tasks.md}`
+  (T1–T6 `[x]`; ACEITA em `tasks.md:306`; Success Criteria em `spec.md:490-513`).
+- **Padrões de teste lidos**: `tests/acceptance/test_f1_mvp.py`,
+  `tests/copilot/test_service.py` (padrão alvo), `tests/conftest.py`
+  (FakeChatModel/fixtures), `tests/apoio.py`.
+- **Código lido (não editado)**: `src/gestlog/copilot/{service,metering}.py`,
+  `src/gestlog/privacy/redacao.py`, `src/gestlog/audit/eventos.py`,
+  `src/gestlog/repositories/{empresas,conversations}.py`.
+- **Memória**: `.opencode/LESSONS.md` (L-065 topo; sem lição nova nesta sessão).
+- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md`, `AGENTS.md`,
+  `README.md`, `Makefile` intocados.
 
 ---
 
 # Histórico (sessões anteriores, resumido)
 
-- **2026-10-22 (sessão anterior)**: débito Postgres no CI (matriz de dialetos) implementado;
-  self-review + ADR `postgres-ci-self-review.md`; PR #74 aberto e verde; key do revisor expirada.
-- **2026-10-07**: AD-027 quitado (FKs de `user.id` → `GUID`, PR #73); self-review + APPROVE.
-- **2026-10-06**: code review/merge de FU-2..FU-7; gate local via WSL2 (Smart App Control).
-- **2026-09-30**: feature relatórios (#66) + release v0.4.0 (#67); FU-1 (#68).
+- **2026-12-04 (ACEITA)**: PR #87 squash-mergeado (épico 7/7; 693 passed,
+  99,08% local + Postgres verde no CI); code review 0 Critical/1 Important +
+  6 Minor (Important + 4 corrigidos; 2 ficaram p/ decisão do usuário); L-066
+  com recorrência documentada (52→47 via `_assert_auditoria`).
+- **2026-12-03 (harness)**: MCP playwright removido; chrome-devtools restrito
+  por agente (V2); bloco `permission` resgatado de dentro de `mcp`;
+  dessincronias SKILL.md × agentes corrigidas; L-065.
+- **2026-12-01 (épico T4+T5+T6)**: PRs #84/#85/#86 squash-mergeados (T5
+  unicidade de conversa, T4 injeção/fontes, T6 config/rede fail-closed).
+  Suite 691 passed, 99,08%; lições L-059..L-064.
+- **2026-11-25/30 (T1–T3)**: T1 quota/metering (#81), T2 identidade (#82),
+  T3 PII/LGPD (#83, migração `f3c4d5e6f7a8`).
+- **2026-11-25 (skills)**: skills mattpocock 39→14; commit `2f3550e` em `main`.
+- **2026-11-06**: D1–D7 via PRs #78/#79/#80. Lições L-045..L-050.
+- **2026-10-26**: endurecimento da allowlist do revisor (#77); L-043.
+- **2026-10-22**: débito Postgres no CI (matriz de dialetos, PR #74).
+- **2026-10-07**: AD-027 quitado (FKs → GUID, PR #73).
+- **2026-09-30**: relatórios operacionais (#66) + release v0.4.0 (#67); FU-1 (#68).
 - **2026-09-18**: F1 completa (34/34) + release v0.1.0.

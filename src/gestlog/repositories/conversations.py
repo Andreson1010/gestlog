@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from gestlog.db.models import Conversation, Feedback, Message, Recommendation
@@ -50,23 +51,46 @@ class ConversationRepository(EmpresaScopedRepository[Conversation]):
         return self.add(Conversation(empresa_id=empresa_id, user_id=user_id))
 
     def get_by_user(self, empresa_id: UUID, user_id: UUID) -> Conversation | None:
-        """Busca a conversa do usuário no empresa, restrita ao tenant."""
+        """Busca a conversa do usuário no empresa, restrita ao tenant.
+
+        Na transição, ambientes ainda não migrados podem ter mais de uma
+        conversa do mesmo par; a leitura fica determinística na mais recente
+        (HST-04) — a ativa, e não a mais antiga. Após a constraint
+        ``uq_conversation_empresa_user`` o par tem linha única.
+        """
         stmt = (
             select(Conversation)
             .where(
                 Conversation.empresa_id == empresa_id,
                 Conversation.user_id == user_id,
             )
-            .order_by(Conversation.created_at, Conversation.id)
+            .order_by(Conversation.created_at.desc(), Conversation.id.desc())
         )
         return self.session.execute(stmt).scalars().first()
 
     def get_or_create(self, empresa_id: UUID, user_id: UUID) -> Conversation:
-        """Devolve a conversa do usuário no empresa, criando-a se não existir."""
+        """Devolve a conversa do usuário no empresa, criando-a uma única vez.
+
+        Em corrida, dois turnos podem passar pela releitura antes de qualquer
+        INSERT; o vencedor grava e o perdedor leva ``IntegrityError`` da
+        constraint ``uq_conversation_empresa_user`` (HST-03). O
+        ``begin_nested`` isola o INSERT falho em savepoint — sem ele, o
+        Postgres abortaria a transação inteira e nenhuma releitura seria
+        possível; com ele, o rollback do savepoint expurga o objeto não
+        persistido e devolve a sessão limpa para a releitura devolver a
+        conversa do vencedor.
+        """
         conversa = self.get_by_user(empresa_id, user_id)
-        if conversa is None:
-            conversa = self.create(empresa_id, user_id)
-        return conversa
+        if conversa is not None:
+            return conversa
+        try:
+            with self.session.begin_nested():
+                return self.create(empresa_id, user_id)
+        except IntegrityError:
+            conversa = self.get_by_user(empresa_id, user_id)
+            if conversa is None:
+                raise
+            return conversa
 
     def purgar_expiradas(self, empresa_id: UUID, limite: datetime) -> int:
         """Apaga as conversas do empresa anteriores a ``limite``.

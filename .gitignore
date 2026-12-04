@@ -25,6 +25,10 @@ Thumbs.db
 .opencode/worktrees/
 .opencode/node_modules/
 
+# skills de agente (mattpocock, instaladas via npx skills)
+.agents/
+skills-lock.json
+
 # Playwright MCP (snapshots/console gerados)
 .playwright-mcp/
 
@@ -33,3 +37,6 @@ evals/relatorio.json
 
 # graphify (grafo gerado)
 graphify-out/
+
+# codegraph (grafo/índice gerado localmente)
+.codegraph/
