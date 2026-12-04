@@ -2,13 +2,14 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+## L-067 · 2026-12-04 · main divergida com commit contido na base
+Gatilho/Erro: `git pull` em main conflitou (main local tinha `2f3550e` nunca pushado, já contido na integração mergeada) e `git reset --hard` é DENY na allowlist do revisor (L-043). Regra: conteúdo contido ≠ reescrever — alinhar com `git merge -X theirs origin/main` e conferir árvore por `git diff origin/main HEAD` vazio; não pushar o merge local. Evidência: `0b4bfa3` local, árvore idêntica ao `origin/main` (`2271de9`), release segue via tag.
+
 ## L-066 · 2026-12-04 · lint verde ≠ função dentro do teto de linhas
 Gatilho/Erro: no teste de aceitação da ACEITA dei a função por pronta com black/ruff verdes — nenhum dos dois mede tamanho de função; o teste 1 nasceu com 66 linhas contra o teto de 50 do AGENTS.md (todos os demais de `tests/acceptance/` cumpriam). Regra: linters não checam teto de linhas/aninhamento — medir a função (AST ou contagem) antes de dar por pronta E RE-MEDIR após qualquer edição (docstring/asserção nova empurram de volta); >50 → extrair helper preservando o nome citado no spec. Evidência: `test_seguranca_sweep.py` 66→46 linhas; re-review do PR apanhou RECORRÊNCIA (docstring + asserção de auditoria → 52) → `_assert_auditoria` extraído → 47 (AST), 2 testes + black + ruff verdes.
 
 ## Anteriores (uma linha por erro)
-
 - **L-065** (2026-12-03): editar JSON/YAML por string-match caiu no pai errado (âncora `"permission": {` vivia aninhada em `mcp`) → após editar, verificar o CAMINHO da chave nova (parse + nível), não apenas "JSON válido" (`mcp`/`agents`/`permission` movidos à raiz do opencode.json).
-
 - **L-064** (2026-12-01): validador pydantic `mode="after"` não envelopa exceção que não é ValueError/AssertionError → capturar a exceção da lib e relançar como `ValueError` com mensagem limpa (sem reproduzir a string original, que pode carregar senha).
 - **L-063** (2026-12-01): condição de guarda prescrita pelo design é contrato, não paráfrase — copiar verbatim (`chamada["name"] != NOME_TOOL_RESPOSTA`); paráfrase "intermediário" destruiu a trilha "Fontes:" de um turno legítimo.
 - **L-062** (2026-12-01): função a <10 linhas do teto de 50 + ramo novo → extrair helper, não engordar (node do especialista 54→44 linhas).
