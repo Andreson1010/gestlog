@@ -3,7 +3,7 @@
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
 ## L-066 · 2026-12-04 · lint verde ≠ função dentro do teto de linhas
-Gatilho/Erro: no teste de aceitação da ACEITA dei a função por pronta com black/ruff verdes — nenhum dos dois mede tamanho de função; o teste 1 nasceu com 66 linhas contra o teto de 50 do AGENTS.md (todos os demais de `tests/acceptance/` cumpriam). Regra: linters não checam teto de linhas/aninhamento — medir a função (AST ou contagem) antes de dar por pronta; >50 → extrair helper preservando o nome citado no spec. Evidência: `test_seguranca_sweep.py` 66→46 linhas (helpers `_assert_pii_redigida` + `_segundo_turno_na_mesma_conversa`); 2 testes + black + ruff verdes.
+Gatilho/Erro: no teste de aceitação da ACEITA dei a função por pronta com black/ruff verdes — nenhum dos dois mede tamanho de função; o teste 1 nasceu com 66 linhas contra o teto de 50 do AGENTS.md (todos os demais de `tests/acceptance/` cumpriam). Regra: linters não checam teto de linhas/aninhamento — medir a função (AST ou contagem) antes de dar por pronta E RE-MEDIR após qualquer edição (docstring/asserção nova empurram de volta); >50 → extrair helper preservando o nome citado no spec. Evidência: `test_seguranca_sweep.py` 66→46 linhas; re-review do PR apanhou RECORRÊNCIA (docstring + asserção de auditoria → 52) → `_assert_auditoria` extraído → 47 (AST), 2 testes + black + ruff verdes.
 
 ## Anteriores (uma linha por erro)
 

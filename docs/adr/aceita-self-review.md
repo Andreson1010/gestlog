@@ -89,7 +89,10 @@ fatiagem extraiu dois helpers que PRESERVAM o comportamento asserido e o nome
 do teste citado no spec: `_assert_pii_redigida` (superfície I-5) e
 `_segundo_turno_na_mesma_conversa` (superfície I-9). O teste caiu para 46
 linhas com as asserções idênticas — a extração seguiu a fronteira semântica
-dos achados, não a contagem.
+dos achados, não a contagem. No re-review do PR, as melhorias de docstring e
+de auditoria (evento `recomendacao`) empurraram o teste de volta a 52 linhas —
+recorrência da mesma armadilha, agora corrigida com o helper
+`_assert_auditoria` (superfície de auditoria I-5): 47 linhas, medido por AST.
 
 ## 3. Concessões e Escolhas Práticas (Trade-offs)
 
@@ -150,9 +153,10 @@ dos achados, não a contagem.
 ## Achados corrigidos no self-review
 
 * **Teto de linhas (leve, corrigido):** teste 1 com 66 linhas (>50 do
-  AGENTS.md) → extração de `_assert_pii_redigida` e
-  `_segundo_turno_na_mesma_conversa` → 46 linhas, asserções idênticas, nome
-  do teste preservado (citado no spec). Lição registrada como L-066.
+  AGENTS.md) → extração de `_assert_pii_redigida`, `_assert_auditoria` e
+  `_segundo_turno_na_mesma_conversa` → 47 linhas (AST), asserções idênticas,
+  nome do teste preservado (citado no spec). Lição registrada como L-066
+  (com recorrência apanhada no re-review do PR).
 * **Sem demais achados:** nenhuma falha lógica, nenhuma violação de fronteira,
   nenhuma asserção em affordance/ORM truthy, nenhuma dependência de rede.
   Nenhum arquivo fora do escopo foi modificado.

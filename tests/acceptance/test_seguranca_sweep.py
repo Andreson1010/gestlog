@@ -95,6 +95,16 @@ def _assert_pii_redigida(model: BaseChatModel, servico: CopilotService) -> None:
     assert "Repor SKU-1" in turno.resposta
 
 
+def _assert_auditoria(db_session: Session, empresa: UUID, usuario: UUID) -> None:
+    """I-5: eventos pergunta + recomendação gravados com dado redigido."""
+    por_evento = {
+        evento.evento: evento for evento in AuditRepository(db_session).list(empresa)
+    }
+    assert por_evento["pergunta"].user_id == usuario
+    assert set(por_evento["pergunta"].detalhe["pii"]) == {"email", "documento"}
+    assert por_evento["recomendacao"].detalhe["fontes"] == ["estoque"]
+
+
 def _segundo_turno_na_mesma_conversa(
     fake_model_cls: type,
     db_session: Session,
@@ -158,12 +168,7 @@ def test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria(
     assert len(registros) == 1
     assert registros[0].tokens > 0
 
-    por_evento = {
-        evento.evento: evento for evento in AuditRepository(db_session).list(empresa)
-    }
-    assert por_evento["pergunta"].user_id == usuario
-    assert set(por_evento["pergunta"].detalhe["pii"]) == {"email", "documento"}
-    assert por_evento["recomendacao"].detalhe["fontes"] == ["estoque"]
+    _assert_auditoria(db_session, empresa, usuario)
 
     _segundo_turno_na_mesma_conversa(
         fake_model_cls, db_session, empresa, usuario, conversas[0].id
