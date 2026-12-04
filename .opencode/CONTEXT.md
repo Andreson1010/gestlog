@@ -1,152 +1,168 @@
-# Contexto da Sessão — skills mattpocock: instalação, poda de redundâncias e gitignore
+# Contexto da Sessão — ÉPICO SEGURO COMPLETO: ACEITA mergeada (falta release v0.5.0)
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-11-25.
-> Branch: `main` · HEAD: `c45b7a2` (squash do #80) = `origin/main`.
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
+> Branch atual: `feat/seguranca-sweep` · head `19c19f0` (squash do PR #87).
+> **PR #87 MERGEADO** (squash, CI 2/2 verde incl. matriz Postgres).
+> Working copy: só `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??`
+> (intencional). Branch `feat/sec-aceita` apagada localmente.
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
-- `main` @ `c45b7a2`; tags `v0.1.0`..`v0.4.0`; `pyproject`/`uv.lock` em **0.4.0**.
-- **Dívidas D1–D7: TODAS MERGEADAS** (PRs #78/#79/#80, 2026-11-06) — nada de
-  código em aberto.
-- **Gates**: último gate (2026-11-06) → 607 passed, 1 skipped, 99,04%; nesta
-  sessão NÃO houve mudança de código, gates não rodados.
-- **Modelos (tudo pago)**: builders/default `opencode-go/glm-5.3-flash`; revisor
-  `code-reviewer-agent` em `opencode-go/deepseek-v4.1-flash`.
-- **Harness de dev**: `http://127.0.0.1:8000` (login `demo@gestlog.local` /
-  `demo12345`), `serve_dev.py` fora do repo.
+- **ÉPICO FECHADO**: T1 (#81) a T6 (#86) + **ACEITA (#87) — 7/7 mergeadas**.
+  Todas as Success Criteria do spec `[x]` (incl. gate nos dois dialetos).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
+- **Self-review (fase 5.5)**: `docs/adr/aceita-self-review.md`; achado corrigido
+  (teste 1 extraído 66→46 linhas via `_assert_pii_redigida` +
+  `_segundo_turno_na_mesma_conversa`; lição L-066 em `LESSONS.md`).
+- **Code review independente (PR #87)**: 0 Critical, 1 Important + 6 Minor.
+  Important (checkboxes de gate antecipados) e 4 Minor CORRIGIDOS em commit novo:
+  spec.md/tasks.md separados em "SQLite `[x]` / Postgres `[ ]`"; docstring do
+  teste 1 honesta (C-1+I-5+I-9); tool de tenant lida via `tools_por_dominio()`
+  (não `model.bound_tools`, que só guarda o último especialista); semente de
+  quota imune a virada de mês; asserção do evento `recomendacao` na auditoria.
+- **Minor NÃO corrigidos** (para o usuário decidir):
+  1. `opencode.json` catch-all `bash "*": "ask"` na raiz — risco L-040 de
+     travar subagente (builders usam `git -C ...` que não casa com allowlist).
+     Sugestão do revisor: catch-all `deny` + allows read-only. É config do
+     harness da sessão anterior — mudar só com aval do usuário.
+  2. Helpers `_tool_comum`/`_texto_recebido` duplicam os de
+     `tests/copilot/test_service.py` — precedente de `test_f1_mvp.py`; deixar.
+- **Gate**: SQLite local verde (693 passed, 3 skipped, 99,08%); **falta a
+  matriz Postgres do CI** no PR (critério `[ ]` no spec/tasks — só vira `[x]`
+  com CI verde).
+- Migrações no head da integração: `5f1c4d61cc86` → … → `f4d5e6f7a8b9` (T5).
+  T4/T6/ACEITA não têm migração.
 
-## O que foi feito nesta sessão (2026-11-25) — CONCLUÍDO
+## Divergências corrigidas no mapa discriminante (verificado via git grep)
 
-- **Skills mattpocock instaladas**: `npx skills@latest add mattpocock/skills
-  -a opencode` → 39 skills em `.agents/skills/` (nível projeto).
-- **Poda 39 → 14**:
-  - 4 duplicadas removidas: `grill-me`, `grill-with-docs` (já em
-    `~/.agents/skills/`), `code-review` (≈ `code-reviewer` do repo), `tdd`
-    (≈ `tdd-workflow` global).
-  - 21 removidas por redundância/inaplicabilidade (análise vs feature-factory,
-    ship-feature, `/end`+CONTEXT.md, `/lesson`, `write-fluid-hybrid-adr`,
-    allowlist opencode): `domain-modeling` (auto-invoca em ADR), `pr`
-    (auto-invoca em body de PR), `setup-matt-pocock-skills`, `to-spec`,
-    `to-tickets`, `wayfinder`, `triage`, `implement`, `implement-spec`,
-    `software-factory` (fluxo de spec/tickets/tracker dele), `chief-of-staff`
-    (memória paralela + Critical Risk Snyk), `handoff`/`claude-handoff` (vs
-    `/end`), `retro` (vs `/lesson`), `research` (vs `codebase-researcher`),
-    `improve-codebase-architecture`/`setup-ts-deep-modules`/
-    `migrate-to-shoehorn`/`scaffold-exercises`/`setup-pre-commit` (TS/JS/Husky),
-    `git-guardrails-claude-code` (hooks Claude Code; já há allowlist opencode).
-  - Mantidas (14): `ask-matt`, `codebase-design`, `diagnosing-bugs`, `grilling`
-    (invocada pela grill-me global), `loop-me`, `prototype`, `teach`,
-    `to-questionnaire`, `wait-what`, `wizard`, `writing-beats`,
-    `writing-for-agents`, `writing-fragments`, `writing-shape`.
-- **`.gitignore`**: adicionadas regras para `.agents/` e `skills-lock.json`.
-- **Lições**: L-051 registrada (contagem declarada vs lista real); LESSONS.md
-  consolidada (29 linhas, antigos L-029..L-044 comprimidos a uma linha).
-- Nenhuma mudança de código, testes ou `docs/specs/` nesta sessão.
+- `test_prod_recusa_segredo_default_e_curto` (nome citado em tasks.md:289-300)
+  NÃO existe — na real são dois: `test_prod_rejeita_segredo_de_dev` +
+  `test_prod_rejeita_segredo_curto` (tests/test_config.py:53,58).
+- `test_tokens_sem_metadata_sao_estimados_nunca_zero` vive em
+  `tests/agents/test_base.py` (não em metering, como o mapa antigo dizia).
+- Os outros 21 nomes existem e foram verificados. Success Criteria do spec.md
+  e o bloco ACEITA de tasks.md ATUALIZADOS com os nomes reais + checkbox
+  do teste de aceitação marcado (`[x]` com gate verde).
+
+## Plano do teste de aceitação (EXECUTADO)
+
+Arquivo `tests/acceptance/test_seguranca_sweep.py` (padrão `db_session` +
+`fake_model_cls` de `tests/copilot/test_service.py`, `_tool_comum` incluso),
+exatamente como planejado no rascunho da sessão anterior — ver "Estado atual".
+O mapa VERIFICADO dos testes discriminantes (C-1 + I-1..I-13) agora mora no
+Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar aqui.
 
 ## Decisões e regras (não esquecer)
 
-- **Skills**: `.agents/skills/` é git-ignorado por decisão — skills de terceiros
-  não versionadas no repo; antes de instalar skills novas, verificar conflito de
-  gatilho (model-invoked) com skills/agentes do fluxo próprio.
-- **Invocação de skills**: sem `disable-model-invocation` o agente dispara sozinho
-  pela `description`; com a flag, só por comando explícito do usuário.
-- **Processo**: self-review → PR → code review independente → squash-merge;
-  `main` nunca recebe push direto; feature-factory (story-writer → spec-writer →
-  builders → self-review → test-verifier → validator) e `ship-feature` são o
-  fluxo canônico — skills externas não o contornam.
-- **Gate local**: sempre WSL2 (`wsl -d Ubuntu -u root -- gestlog-gate`) — host
-  Windows bloqueado pelo SAC (L-035); editar/patchear arquivos SEM cmdlets de
-  conteúdo pwsh (L-050).
-- **Convite**: aceite só cria CONTA NOVA — jamais redefine senha de e-mail
-  registrado (takeover cross-tenant; L-048/ADR `ad-015-...`).
-- **Rate limiter**: singleton em memória; ao escalar réplicas, trocar store
-  (Redis) mantendo interface.
-- **Modelos**: builders GLM pago; revisor DeepSeek; free tier só com confirmação
-  (L-039).
-- Regras detalhadas das sessões anteriores: ver ADRs em `docs/adr/` e
-  `.opencode/LESSONS.md`.
+- **Permissões opencode (formato V2)**: action de tool MCP = `<server>_<tool>`
+  (hífen preservado), wildcard `chrome-devtools_*` funciona; `agents.<id>`
+  mergeia com o `.md` do mesmo ID (last-match vence). Não misturar V1/V2 no
+  MESMO arquivo de agente.
+- **Config do opencode não é hot-reload** — reiniciar a sessão após editar
+  `opencode.json` ou `.md` de agente/skill.
+- **Gate local**: sempre WSL2 (`wsl -d Ubuntu bash -lc "cd /mnt/c/Users/ander/
+  8_projetos/gestlog && uv run ..."`); host Windows bloqueado pelo SAC
+  (L-035/L-057). `.venv` sumido: `uv sync --extra dev`.
+- **Git**: estado do working copy pelo git do HOST (L-055). `rg` NÃO existe no
+  pwsh (L-034) — usar Grep/`git grep`/`Select-String`.
+- **Editar arquivos** SEM cmdlets de conteúdo pwsh (L-050) — usar Read/Edit/Write.
+- **Editar JSON/YAML**: string-match pode cair no pai errado — verificar o
+  CAMINHO da chave após editar (L-065).
+- **Checkbox `[x]`** só com código escrito E gate verde (L-044/45) — o mapa
+  discriminante acima só vira `[x]` no spec/tasks depois da suite passar.
+- **Processo**: self-review → PR → code review independente → consertos →
+  squash-merge; `main` nunca recebe push direto. PR da ACEITA leva os 6 `M`
+  de memória junto (precedente).
+- **Codegraph**: `codegraph_codegraph_explore` é a primeira ferramenta para
+  entender/editar código.
 
 ## Próximos passos / bloqueios
 
-1. **ÉPICO ATIVO `feat/seguranca-sweep`** (aprovado 2026-11-25): quitar C-1 +
-   13 IMPORTANTES da varredura — 6 tasks, 1 PR cada contra a integração.
-   Story aprovada; decisões das 8 open questions tomadas:
-   (1) quota por empresa = coluna nullable c/ fallback ao settings global;
-   (2) consumo histórico conta, sem reset; (3) `is_verified` nasce False
-   (nenhuma rota exige verified — conferido); (4) duplicatas de e-mail:
-   migração fail-fast p/ resolução manual; (5) `retention_days<=0`: rotina
-   recusa purgar + CheckConstraint; (6) `fontes` divergente: filtra p/ tools
-   realmente consultadas, nunca recusa turno; (7) sem `usage_metadata`:
-   estimar `max(1, len//4)`, nunca 0; (8) resposta de convite sempre
-   genérica, conflito só em log/auditoria.
-   Achados LOW (CSRF token, pool_pre_ping, dedup ItemCorrecao, etc.) ficaram
-   de fora (backlog). Relatório completo da varredura: 2 reviews
-   `code-reviewer-agent` de 2026-11-25 (auth+web / dados+LLM) — C-1 quota
-   inoperante é BLOCK.
-2. **Roadmap registrado nas ADRs (futuro, não bloqueante)**: entrega do token
-   por e-mail; aceite autenticado para vínculo de usuário existente; store
-   Redis p/ rate limit em réplicas; `get_sync_session`→`web/deps.py`, remover
-   TOOLS mock (STATE "Débitos técnicos herdados"); higiene do comando `/end`
-   (ainda menciona o MCP graphify).
-3. Decisões pendentes do autor: PDF `docs/business/KipperDev-...pdf` segue não
-   rastreado; `.gitignore`/handoffs desta sessão ainda não commitados.
-4. Docker Desktop precisa estar rodando para a matriz Postgres local (`docker
-   start gestlog-pg`).
-5. Sem bloqueios ativos.
+1. **PR de release** `feat/seguranca-sweep → main` + tag `v0.5.0` (épico
+   completo: 7/7 PRs mergeados; PR de release documentado conforme fluxo de
+   feature do AGENTS.md — item restante do "Checklist final do épico").
+2. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
+   `opencode.json` (L-040 — risco de travar subagente, achado Minor do review
+   do PR #87)? (b) instalar as outras 16 skills de
+   `intense-visions/harness-engineering`?
+3. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
 
 ## WIP local (não commitado)
 
-- `M`: `.gitignore` (`.agents/` + `skills-lock.json`), `.opencode/CONTEXT.md`,
-  `.opencode/LESSONS.md` (memória desta sessão — commitados pelo `/end`
-  conforme fluxo anterior).
-- `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.pdf` (não rastreado
-  de propósito, decisão do autor).
-- `.agents/skills/` e `skills-lock.json`: ignorados pelo git.
-- Nota: `.venv` do repo ficou com binários Linux (WSL) — `uv sync --extra dev`
-  no host se precisar do venv Windows.
+- ` M` (memória/config, sessão 2026-12-03 — harness): `opencode.json`
+  (MCPs + agents.permissions + permission na raiz),
+  `.opencode/agent/{backend-builder,frontend-builder,developer-self-reviewer}.md`,
+  `.opencode/skills/feature-factory/SKILL.md`, `.opencode/LESSONS.md` (L-065).
+- ` M` (ACEITA, sessão 2026-12-04): `.opencode/CONTEXT.md` (este handoff),
+  `docs/specs/features/seguranca-sweep/{spec,tasks}.md` (discriminantes +
+  checkboxes).
+- `??` novos: `tests/acceptance/test_seguranca_sweep.py` (código da ACEITA);
+  `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` (convertido do PDF pela
+  sessão 2026-12-04; não rastreado de propósito, decisão do autor).
+- `.agents/skills/`, `skills-lock.json`, `.playwright-mcp/`: ignorados pelo git.
 
 ## Artefatos do graphify
 
 - **Graphify indisponível** — MCP removido da config no PR #78; ferramentas não
-  presentes nesta sessão. Nós/arestas/comunidades: não verificado.
-- `graphify-out/` LOCAL existe (grafo de 2026-09-21, commit `5845358f`) e é
-  ignorado por design — não remover do `.gitignore` nem comitar.
+  presentes nesta sessão. Nós/arestas/comunidades: **não verificado**.
+- `graphify-out/` LOCAL existe (grafo de 2026-09-21) e é ignorado por design —
+  não remover do `.gitignore` nem comitar.
+- Codegraph (substituto): usado nesta sessão para explorar service/metering/
+  repositories/conftest; índice fresco nos módulos lidos (nenhum editado).
 
 ## Documentos de projeto relevantes
 
-- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md` — intocados nesta
-  sessão (última alteração no PR #80).
-- **Codebase**: `docs/specs/codebase/TESTING.md` (matriz Postgres; intocado).
-- **Features**: `docs/specs/features/{f1-mvp,f2-hitl,ui-beautifului,relatorios-operacionais}/*`.
-- **ADRs**: `docs/adr/` — nenhuma nova nesta sessão (últimas: `d1-remove-graphify`,
-  `ad-019-historico-texto`, `ad-015-rate-limit-convite`, `empresa-ativa-cookie`).
-- **Business**: `docs/business/PRD.md`; PDF KipperDev (não rastreado, intocado).
-- **Config/skills**: `AGENTS.md`, `README.md`, `Makefile`, `opencode.json`
-  (intocados); `.opencode/{agent,skills,plugin,command}/` intocados
-  (`end.md` ainda menciona graphify — higiene futura); `.agents/skills/`
-  (14 skills mattpocock podadas) e `skills-lock.json` — git-ignorados.
-- **Skills do repo**: `.opencode/skills/{build-with-tests,code-reviewer,
-  feature-factory,git-workflow,ship-feature,write-fluid-hybrid-adr}` — canônicas,
-  intocadas.
+- **Épico**: `docs/specs/features/seguranca-sweep/{spec,design,tasks.md}`
+  (T1–T6 `[x]`; ACEITA em `tasks.md:306`; Success Criteria em `spec.md:490-513`).
+- **Padrões de teste lidos**: `tests/acceptance/test_f1_mvp.py`,
+  `tests/copilot/test_service.py` (padrão alvo), `tests/conftest.py`
+  (FakeChatModel/fixtures), `tests/apoio.py`.
+- **Código lido (não editado)**: `src/gestlog/copilot/{service,metering}.py`,
+  `src/gestlog/privacy/redacao.py`, `src/gestlog/audit/eventos.py`,
+  `src/gestlog/repositories/{empresas,conversations}.py`.
+- **Memória**: `.opencode/LESSONS.md` (L-065 topo; sem lição nova nesta sessão).
+- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md`, `AGENTS.md`,
+  `README.md`, `Makefile` intocados.
 
 ---
 
 # Histórico (sessões anteriores, resumido)
 
-- **2026-11-06**: quitação D1–D7 via PRs #78 (D1, graphify removido),
-  #79 (D2–D4: Text+índices, carimbo monotônico, botões SSE) e #80 (D5–D7:
-  rate limit, convite só cria conta nova, empresa ativa, evals CI). Lições
-  L-045..L-050. Self-review + ADR + code review independente por PR.
-- **2026-10-28**: sessão de quitação D1–D7 trabalhada (código/testes/docs
-  prontos; PRs ficaram para 2026-11-06). Allowlist do revisor validada.
-- **2026-10-26**: endurecimento da allowlist do revisor em 4 rodadas de review do
-  #77 (fuzzing real); L-043; PRs #76/#77 mergeados (config de modelos, catch-all
-  deny no revisor, memória de sessão, ADR didático).
-- **2026-10-22**: débito Postgres no CI (matriz de dialetos) — PR #74; code-reviewer
-  desbloqueado (L-040); decisão "tudo pago" (L-039); self-reviews + ADRs.
-- **2026-10-07**: AD-027 quitado (FKs de `user.id` → `GUID`, PR #73); APPROVE.
-- **2026-10-06**: FU-2..FU-7 mergeados; gate local via WSL2 (Smart App Control).
+- **2026-12-04 (ACEITA)**: PR #87 squash-mergeado (épico 7/7; 693 passed,
+  99,08% local + Postgres verde no CI); code review 0 Critical/1 Important +
+  6 Minor (Important + 4 corrigidos; 2 ficaram p/ decisão do usuário); L-066
+  com recorrência documentada (52→47 via `_assert_auditoria`).
+- **2026-12-03 (harness)**: MCP playwright removido; chrome-devtools restrito
+  por agente (V2); bloco `permission` resgatado de dentro de `mcp`;
+  dessincronias SKILL.md × agentes corrigidas; L-065.
+- **2026-12-01 (épico T4+T5+T6)**: PRs #84/#85/#86 squash-mergeados (T5
+  unicidade de conversa, T4 injeção/fontes, T6 config/rede fail-closed).
+  Suite 691 passed, 99,08%; lições L-059..L-064.
+- **2026-11-25/30 (T1–T3)**: T1 quota/metering (#81), T2 identidade (#82),
+  T3 PII/LGPD (#83, migração `f3c4d5e6f7a8`).
+- **2026-11-25 (skills)**: skills mattpocock 39→14; commit `2f3550e` em `main`.
+- **2026-11-06**: D1–D7 via PRs #78/#79/#80. Lições L-045..L-050.
+- **2026-10-26**: endurecimento da allowlist do revisor (#77); L-043.
+- **2026-10-22**: débito Postgres no CI (matriz de dialetos, PR #74).
+- **2026-10-07**: AD-027 quitado (FKs → GUID, PR #73).
 - **2026-09-30**: relatórios operacionais (#66) + release v0.4.0 (#67); FU-1 (#68).
 - **2026-09-18**: F1 completa (34/34) + release v0.1.0.

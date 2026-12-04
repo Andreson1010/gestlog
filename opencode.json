@@ -3,11 +3,6 @@
   "model": "opencode-go/glm-5.3-flash",
   "instructions": ["AGENTS.md", ".opencode/LESSONS.md"],
   "mcp": {
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest"],
-      "enabled": true
-    },
     "chrome-devtools": {
       "type": "local",
       "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
@@ -17,6 +12,54 @@
       "type": "local",
       "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
       "enabled": true
+    },
+    "codegraph": {
+      "type": "local",
+      "command": ["npx", "-y", "@colbymchenry/codegraph@latest", "serve", "--mcp"],
+      "enabled": true
+    }
+  },
+  "agents": {
+    "backend-builder": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "code-reviewer-agent": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "codebase-researcher": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "developer-self-reviewer": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "persistence-checker": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "spec-writer": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "story-writer": {
+      "permission": { "chrome-devtools_*": "deny" }
+    },
+    "validator": {
+      "permission": { "chrome-devtools_*": "deny" }
+    }
+  },
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "uv run pytest*": "allow",
+      "uv run ruff*": "allow",
+      "uv run black*": "allow",
+      "git push --force*": "deny",
+      "git reset --hard*": "deny"
+    },
+    "edit": {
+      ".env": "deny",
+      ".env.*": "deny"
     }
   }
 }

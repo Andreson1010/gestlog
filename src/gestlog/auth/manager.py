@@ -20,8 +20,9 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, UUID]):
 
     def __init__(self, user_db: SQLAlchemyUserDatabase, settings: Settings) -> None:
         super().__init__(user_db)
-        self.reset_password_token_secret = settings.auth_secret
-        self.verification_token_secret = settings.auth_secret
+        segredo = settings.auth_secret.get_secret_value()
+        self.reset_password_token_secret = segredo
+        self.verification_token_secret = segredo
 
 
 async def get_user_manager(

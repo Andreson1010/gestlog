@@ -13,6 +13,7 @@ from fastapi_users_db_sqlalchemy import SQLAlchemyBaseUserTableUUID
 from fastapi_users_db_sqlalchemy.generics import GUID
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -22,8 +23,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    func,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
 from gestlog.db.base import Base
 
@@ -33,13 +35,25 @@ def _agora() -> datetime:
 
 
 class Empresa(Base):
-    """Empresa-cliente (empresa) do SaaS."""
+    """Empresa-cliente (empresa) do SaaS.
+
+    ``retention_days`` inválido (``<= 0``) faria a rotina de retenção purgar
+    tudo (fail-open); a constraint recusa o valor já no banco (PII-04) —
+    ``NULL`` cai para o padrão do sistema, que é sempre positivo.
+    """
 
     __tablename__ = "empresa"
+    __table_args__ = (
+        CheckConstraint(
+            "retention_days IS NULL OR retention_days >= 1",
+            name="ck_empresa_retention_positiva",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     nome: Mapped[str] = mapped_column(String(120))
     retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    token_quota_mensal: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_agora
     )
@@ -50,9 +64,20 @@ class Empresa(Base):
 
 
 class User(SQLAlchemyBaseUserTableUUID, Base):
-    """Usuário autenticável (base do FastAPI Users)."""
+    """Usuário autenticável (base do FastAPI Users).
+
+    Além do unique bruto da coluna (herdado do mixin, sensível a caixa), o
+    índice único funcional em ``lower(email)`` (IDT-02) garante a unicidade
+    canônica da identidade nos dois dialetos — autogenerate ignora índices
+    de expressão, então a migração correspondente é escrita à mão.
+    """
 
     __tablename__ = "user"
+
+    @declared_attr.directive
+    def __table_args__(cls) -> tuple[Index, ...]:
+        """Índice único funcional em ``lower(email)`` (IDT-02)."""
+        return (Index("uq_user_email_ci", func.lower(cls.email), unique=True),)
 
 
 class Membership(Base):
@@ -220,9 +245,18 @@ class CatalogoHistorico(Base):
 
 
 class Conversation(Base):
-    """Conversa de um usuário dentro de um empresa."""
+    """Conversa de um usuário dentro de um empresa.
+
+    O par ``(empresa_id, user_id)`` é único (I-9): cada usuário tem exatamente
+    uma conversa ativa por empresa. A constraint impede que corridas do
+    ``get_or_create`` criem linhas duplicadas e fragmentem o histórico do
+    usuário entre conversas concorrentes.
+    """
 
     __tablename__ = "conversation"
+    __table_args__ = (
+        UniqueConstraint("empresa_id", "user_id", name="uq_conversation_empresa_user"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     empresa_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("empresa.id"))

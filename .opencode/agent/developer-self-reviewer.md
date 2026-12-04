@@ -41,23 +41,6 @@ invent or record something generic.
 ### 4. ADR Generation (Architecture Decision Record)
 If the code is structurally sound and polished, write a defensive documentation file explaining your architectural choices. Do not just summarize *what* the code does; explain *why* it does it that way.
 
-Create a file at `<worktree_path>/docs/adr/<feature_slug>-self-review.md` using the following exact template:
+Create a file at `<worktree_path>/docs/adr/<feature_slug>-self-review.md` by loading the **`write-fluid-hybrid-adr` skill** (via the skill tool) and following its structure and rigor — it is the repo standard for every ADR in this project. Do not invent your own template.
 
-```markdown
-# ADR: [Feature Slug]
-
-## 1. Context & Goal
-Brief summary of the feature and the primary technical challenge.
-
-## 2. Architectural Decisions
-- **Decision 1:** [e.g., Using LangGraph instead of linear chains for agent routing].
-  - **Justification:** [Why was this the best approach?]
-- **Decision 2:** [e.g., State Management structure or specific Database queries].
-  - **Justification:** [Why?]
-
-## 3. Trade-offs & Compromises
-- What was sacrificed? (e.g., "Opted for higher latency to ensure accurate RAG retrieval instead of using a cheaper, faster model").
-- Why is this acceptable based on the spec?
-
-## 4. Known Limitations
-- Edge cases deferred to future iterations or structural limits of the current approach.
+Keep the "why" over the "what": explain the architectural choices, trade-offs and justifications of the implemented code against the `approved_spec`. If the skill cannot be loaded, fall back to the format of recent ADRs in `docs/adr/` (read one before writing).

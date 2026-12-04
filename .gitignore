@@ -37,3 +37,6 @@ evals/relatorio.json
 
 # graphify (grafo gerado)
 graphify-out/
+
+# codegraph (grafo/índice gerado localmente)
+.codegraph/

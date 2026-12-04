@@ -2,34 +2,37 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
-## L-051 · 2026-11-25 · contagem declarada divergente da lista real
-Gatilho/Erro: declarei "21 para remover, 14 para manter" com a tabela listando só 19 — o usuário aprovou "remover as 21" e a execução literal deixaria 2 de fora. Regra: antes de pedir aprovação sobre um conjunto, reconcile a contagem com a listagem item a item; diferença revela item implícito não decidido. Evidência: podar `.agents/skills/` nesta sessão — reconciliado em execução (+`improve-codebase-architecture`, +`research`).
-
-## L-050 · 2026-11-06 · shell/pwsh destrói UTF-8 de .md edits
-Gatilho/Erro: usei `Get-Content -Raw`/`Set-Content` (pwsh) para trocar texto em ADRs .md — a leitura/wait-write em encoding gerado corrompeu acentos ("número"→"nmero") em DOIS arquivos; e patches salvos via `Out-File` vieram com CRLF e falhavam `git apply` contra blob LF. Regra: editar arquivo via ferramenta de edição do agente (Read/Edit/Write), nunca cmdlets de conteúdo pwsh; patch p/ `git apply` gerar com `[IO.File]::WriteAllText` e LF (verify `--check` antes de aplicar). Evidência: revert+redo de `docs/adr/{ad-015,empresa-ativa}-...md`; patch `models_wip_convite.patch` reprovado 2x.
-
-## L-049 · 2026-11-06 · premissa de estado do repo sem conferir filesystem
-Gatilho/Erro: no PR #78, self-review/removeu a regra `graphify-out/` do `.gitignore` sob "não há graphify-out aqui" — o diretório EXISTIA (grafo gerado do próprio gestlog, ignorado por design no #41); a busca usada respeita `.gitignore` e era cega ao próprio artefato avaliado, desprotegendo 2GB+ de dado ignorado ao `git add .`. Regra: premissa "caminho não existe / regra morta" verifica com `git status --ignored` ou listagem no filesystem — ferramenta de busca que respeita `.gitignore` nunca confirma um artefato ignorado. Evidência: review I-1 do PR #78 (refutação por `GRAPH_REPORT.md`, commit `5845358`); regra restaurada em `8a3e65d`.
-
-## L-048 · 2026-11-06 · convite/token como prova de posse de e-mail
-Gatilho/Erro: desenhei o aceite do convite redefinindo a senha de `User` global já registrado ("convite-assume-acesso") com o token entregue AO CONVIDADOR — qualquer pessoa pode criar empresa via `/onboarding`, convidar o e-mail da vítima e tomar a conta (takeover cross-tenant); CRITICAL achado no review independente do PR #80. Regra: token que o EMISSOR possui nunca prova posse do e-mail; fluxo sem autenticação NUNCA altera credencial de usuário existente — convite só cria conta nova, com guard "e-mail registrado → recusa" (defense-in-depth) e teste cross-tenant que discrimina a versão vulnerável (guard de vínculo na empresa convidante não basta). Evidência: review CRITICAL PR #80; fix em `accounts.py` (`criar_convite`/`aceitar_convite`) + `ConviteEmailRegistradoError` → commit `d77c5b6`; testes `test_convite_de_outra_empresa_nao_toca_credencial_da_vitima`/`test_convite_para_email_registrado_retorna_409`.
-
-## L-047 · 2026-11-06 · rate-limit/ordem da poda dentro da contagem
-Gatilho/Erro: implementei a poda do `RateLimiter` DEPOIS do `setdefault` com gatilho `>` — a chave corrente era removida no meio da própria contagem e o `append` gravava num deque órfão fora do dict (tentativa sem registro, limite furável); `>` sobre tamanho pré-inserção também não disparava na borda, revelado pelo teste. Regra: poda de estrutura mutável por uso só ANTES de inserir a chave corrente; gatilho por tamanho que testa pré-inserção usa `>=`; teste da borda (teto monkeypatchado) na frente — deixou fechar o ciclo vermelho→verde. Evidência: `src/gestlog/web/rate_limit.py` (`_podar` antes do `setdefault`, `>=`); `tests/web/test_rate_limit.py::test_limitador_poda_chaves_sem_marca_viva`; conserto no self-review D5 (→ `11bf860`).
-
-## L-046 · 2026-11-06 · htmx/escopo do sse-swap da extensão SSE
-Gatilho/Erro: acrescentei `sse-swap="fontes"` num div IRMÃO do elemento com `sse-connect` — a extensão 2.2.2 acha a fonte só em ANCESTRAIS (`getClosestMatch`) e os eventos só chegam a ela se houver `hx-ext="sse"` na ascendência (`Ft/Un` do htmx 2.0.4): elemento órfão, evento `(event: fontes)`.postMessage nunca renderizado, e teste SSE só validava o lado do servidor. Regra: em `htmx-ext-sse`, `hx-ext="sse"` + `sse-connect` + `sse-close` vão no ancestral comum a TODOS os `sse-swap`; antes de aninhar atributos de extensão, leia o código da extensão quanto a como acha fonte e listeners (não confie no uso que "parece" idiomático). Evidência: review D2+D3+D4 de 2026-11-06; sse.js (bigskysoftware/htmx-extensions) `registerSSE`/`ensureEventSourceOnElement`; conserto em `chat_turno.html`.
-
-## L-045 · 2026-11-06 · docs/checkbox parcial num item multi-dívida
-Gatilho/Erro: no STATE.md marquei `[x]` no item "Débitos técnicos herdados" com 3 dos 5 débitos ainda pendentes (recaída direta da L-044, agora por subitem). Regra: item com parte quitada parte pendente fica `[ ]` listando só o residual, com nota da data dos subitens quitados; se necessário, fatie o item. Evidência: STATE.md linhas 611–616 corrigidas no review D2+D3+D4 de 2026-11-06.
+## L-066 · 2026-12-04 · lint verde ≠ função dentro do teto de linhas
+Gatilho/Erro: no teste de aceitação da ACEITA dei a função por pronta com black/ruff verdes — nenhum dos dois mede tamanho de função; o teste 1 nasceu com 66 linhas contra o teto de 50 do AGENTS.md (todos os demais de `tests/acceptance/` cumpriam). Regra: linters não checam teto de linhas/aninhamento — medir a função (AST ou contagem) antes de dar por pronta E RE-MEDIR após qualquer edição (docstring/asserção nova empurram de volta); >50 → extrair helper preservando o nome citado no spec. Evidência: `test_seguranca_sweep.py` 66→46 linhas; re-review do PR apanhou RECORRÊNCIA (docstring + asserção de auditoria → 52) → `_assert_auditoria` extraído → 47 (AST), 2 testes + black + ruff verdes.
 
 ## Anteriores (uma linha por erro)
 
-- **L-044** (2026-10-28): checkbox de dívida `[x]` antes de implementar (STATE.md AD-015) → só com código escrito E gate verde; implemente primeiro, documente depois.
-- **L-043** (2026-10-26): allowlist do revisor contornável (refspec, `branch -f`, negação ancorada, `--no-index`) → negação por flag casa em QUALQUER posição e vem DEPOIS dos allows; valide EXECUTANDO bypass com ruleset novo.
-- **L-042** (2026-10-26): comitei CONTEXT.md com estado inexistente no HEAD; invalidei achado sem conferir commit → confirme com `git status`/`git show` antes de alegar estado (absorve L-041).
-- **L-040** (2026-10-22): `bash "*": ask` travou subagente não-interativo 3x → allowlist read-only + catch-all `deny` (nunca `ask`); prompt sem pipe/variável/script.
-- **L-039** (2026-10-22): pedido ambíguo lido como decisão (builders p/ GLM free) → quando a verificação quebra a premissa do pedido, pare e pergunte antes de editar config.
+- **L-065** (2026-12-03): editar JSON/YAML por string-match caiu no pai errado (âncora `"permission": {` vivia aninhada em `mcp`) → após editar, verificar o CAMINHO da chave nova (parse + nível), não apenas "JSON válido" (`mcp`/`agents`/`permission` movidos à raiz do opencode.json).
+
+- **L-064** (2026-12-01): validador pydantic `mode="after"` não envelopa exceção que não é ValueError/AssertionError → capturar a exceção da lib e relançar como `ValueError` com mensagem limpa (sem reproduzir a string original, que pode carregar senha).
+- **L-063** (2026-12-01): condição de guarda prescrita pelo design é contrato, não paráfrase — copiar verbatim (`chamada["name"] != NOME_TOOL_RESPOSTA`); paráfrase "intermediário" destruiu a trilha "Fontes:" de um turno legítimo.
+- **L-062** (2026-12-01): função a <10 linhas do teto de 50 + ramo novo → extrair helper, não engordar (node do especialista 54→44 linhas).
+- **L-061** (2026-12-01): id de coluna uuid em mensagem de erro/teste em hex canônico (`str(...).replace("-","")`) — Postgres imprime tracejado e o `match=` estouraria no CI.
+- **L-060** (2026-12-01): semeadura bruta tem que bater o bind processor por tipo de coluna — `Uuid` liga `.hex` SEM traços, `GUID` liga `str(uuid)` COM traços; INSERT e consulta no MESMO formato.
+- **L-059** (2026-12-01): no batch, exclusão de constraint é `batch.drop_constraint(nome, type_="unique")` — `BatchOperations` não tem `drop_unique_constraint` (cascata de 9 testes de migração).
+- **L-058** (2026-11-30): pr-merge com handoff sujo aborta checkout local — `gh pr merge` SEM `--delete-branch`; trocar de branch depois com preservação por cópia byte-a-byte.
+- **L-057** (2026-11-25): TODO comando de gate/WSL leva `-d Ubuntu` explicitamente (default do host é docker-desktop, sem bash).
+- **L-056** (2026-11-25): ao introduzir/restringir unicidade, auditar TODAS as rotas que gravam no recurso — handler de `IntegrityError` com rollback e resposta de conflito em cada uma.
+- **L-055** (2026-11-25): diff/stat do WSL em repo Windows é ruído CRLF em massa ("260 arquivos") — estado de working copy verifica-se pelo git do HOST antes de qualquer reversão.
+- **L-054** (2026-11-25): tool call fake sem `id`/`type` recusa no AIMessage — TODA fake segue o formato canônico do AGENTS.md (`{"name","args","id","type":"tool_call"}`).
+- **L-053** (2026-11-25): stash não pega mudança já commitada — testar contra outra ref: `git restore --source <ref> -- <path>` (reverter com `--source HEAD` + `git status`).
+- **L-052** (2026-11-25): alembic `downgrade` alveja o PAI da revision X, não X — reconfirmar a semântica "upgrade/downgrade TO rev" antes do round-trip (crítico na T5, migração 4).
+- **L-051** (2026-11-25): contagem declarada divergente da listagem — reconciliar item a item antes de pedir aprovação sobre um conjunto.
+- **L-050** (2026-11-06): cmdlets de conteúdo pwsh (Get/Set-Content, Out-File) corrompem UTF-8 de .md e geram CRLF que falha `git apply` — editar via Read/Edit/Write; patch com `[IO.File]::WriteAllText` + LF.
+- **L-049** (2026-11-06): premissa "caminho não existe/regra morta" verifica com `git status --ignored` ou filesystem — busca que respeita `.gitignore` é cega ao artefato ignorado avaliado.
+- **L-048** (2026-11-06): token que o EMISSOR possui nunca prova posse do e-mail; fluxo sem autenticação NUNCA altera credencial de usuário existente — convite só cria conta nova (takeover cross-tenant, review CRITICAL PR #80).
+- **L-047** (2026-11-06): poda de estrutura mutável por uso só ANTES de inserir a chave corrente; gatilho por tamanho pré-inserção usa `>=`; teste da borda na frente.
+- **L-046** (2026-11-06): em `htmx-ext-sse`, `hx-ext="sse"` + `sse-connect` + `sse-close` vão no ancestral comum a TODOS os `sse-swap` (fonte só em ancestrais) — ler o código da extensão antes de aninhar atributos.
+- **L-044/45** (2026-10/11): checkbox `[x]` só com código escrito E gate verde; item com parte quitada fica `[ ]` listando o residual (L-045 é recaída da L-044).
+- **L-043** (2026-10-26): allowlist do revisor contornável (refspec, `branch -f`, negação ancorada, `--no-index`) → negação por flag casa em qualquer posição e vem DEPOIS dos allows; valide EXECUTANDO bypass.
+- **L-042** (2026-10-26): comitei CONTEXT.md com estado inexistente no HEAD → confirme com `git status`/`git show` antes de alegar estado (absorve L-041).
+- **L-040** (2026-10-22): `bash "*": ask` travou subagente não-interativo → allowlist read-only + catch-all `deny` (nunca `ask`).
+- **L-039** (2026-10-22): pedido ambíguo lido como decisão → quando a verificação quebra a premissa do pedido, pare e pergunte antes de editar config.
 - **L-038** (2026-10-22): matriz Postgres ligada só ao `db_session`; `test_db.py` ficou em SQLite → ao criar matriz de dialetos, migre todo fixture de banco e meça a cobertura alegada.
 - **L-037** (2026-10-07): teste de migração validava 1 de 5 colunas, sem downgrade → 1 asserção por coluna (valor + efeito no JOIN) em `upgrade` **e** `downgrade`.
 - **L-035** (2026-10-06): recriei venv em 3.13 para driblar o SAC; bloqueio só migrou de DLL → não troque interpretador por causa do SAC; gate no WSL2 ou CI.

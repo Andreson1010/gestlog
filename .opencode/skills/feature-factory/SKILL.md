@@ -23,7 +23,7 @@ Track this state object as you move through phases. Each phase adds to it. Pass 
 STATE = {
   feature_request:      [original user description]
   feature_slug:         [kebab-case slug]
-  feature_branch:       [feature/<slug> or fix/<slug>]
+  feature_branch:       [feat/<slug> or fix/<slug>]
   worktree_path:        [absolute path to the single shared worktree]
   researcher_output:    [set after Phase 1]
   story:                [set after Phase 2]
@@ -37,6 +37,7 @@ STATE = {
   self_review_report:   [set after Phase 5.5]
   test_verifier_report: [set after Phase 6]
   validator_report:     [set after Phase 7]
+  retry_count:          [per-requirement counter of repeat rejections by validator/test-verifier — reset to 0 when a builder fixes the requirement, incremented on each rejection of the SAME requirement]
   persistence_reports:  [list — appended after each Persistence Gate]
   pr_url:               [set after Phase 8]
   review_report:        [set after Phase 8]
@@ -85,3 +86,9 @@ Store output as `STATE.self_review_report`. Run the **Persistence Gate** (expect
 |---|---|---|
 | developer-self-reviewer | Logic flaw detected during reflection | backend-builder or frontend-builder |
 | validator | Critical — backend logic, API shape, missing endpoint | backend-builder |
+| validator | Critical — frontend components, pages, hooks, state handling | frontend-builder |
+| test-verifier | Acceptance test failure — backend contract, data, API | backend-builder |
+| test-verifier | Acceptance test failure — UI/UX, pages, user flow | frontend-builder |
+| persistence-checker | MISSING/INCOMPLETE verdict | The subagent that produced the change (not the validator) |
+
+**Retry cap (human escalation):** Track `retry_count` per requirement across validation/verification rounds. If `validator` or `test-verifier` rejects the same requirement more than 2 times (`retry_count >= 2`), stop the build loop — do not spawn builders again — and escalate the failure report to a human decision. Reset `retry_count` to 0 only when a builder fixes the requirement and it passes validation/verification.
