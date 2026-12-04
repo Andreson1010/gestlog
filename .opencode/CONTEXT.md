@@ -1,17 +1,25 @@
-# Contexto da Sessão — ÉPICO SEGURO COMPLETO: ACEITA mergeada (falta release v0.5.0)
+# Contexto da Sessão — RELEASE v0.5.0 FEITA: épico de segurança fechado
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
-> Branch atual: `feat/seguranca-sweep` · head `19c19f0` (squash do PR #87).
-> **PR #87 MERGEADO** (squash, CI 2/2 verde incl. matriz Postgres).
+> Branch atual: **`main`** · `origin/main` = `2271de9` (squash do PR #88) ·
+> **tag `v0.5.0` criada e pushada** em `2271de9`.
 > Working copy: só `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??`
-> (intencional). Branch `feat/sec-aceita` apagada localmente.
+> (intencional). Branches `feat/sec-aceita` e `release/v0.5.0` apagadas.
+> **Main local tem commit de sincronização próprio (`0b4bfa3`, merge com
+> `-X theirs` sobre `2f3550e` redundante) NÃO pushado** — a allowlist do
+> revisor (L-043) bloqueia `git reset --hard`; conteúdo das árvores é
+> IDÊNTICO ao `origin/main` (verificado por `git diff` vazio). Próximo
+> `git pull` em main local vai divergir de novo; alinhar com
+> `git reset --hard origin/main` NO HOST (pedir aval do usuário) ou aceitar
+> o merge local recorrente.
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
-- **ÉPICO FECHADO**: T1 (#81) a T6 (#86) + **ACEITA (#87) — 7/7 mergeadas**.
-  Todas as Success Criteria do spec `[x]` (incl. gate nos dois dialetos).
+- **ÉPICO FECHADO + RELEASED**: T1 (#81) a T6 (#86) + ACEITA (#87) + release
+  (#88) — **v0.5.0**. Todas as Success Criteria do spec `[x]` (incl. gate nos
+  dois dialetos). `pyproject.toml` em `0.5.0`.
 - **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
   `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
   1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
@@ -97,14 +105,16 @@ Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar 
 
 ## Próximos passos / bloqueios
 
-1. **PR de release** `feat/seguranca-sweep → main` + tag `v0.5.0` (épico
-   completo: 7/7 PRs mergeados; PR de release documentado conforme fluxo de
-   feature do AGENTS.md — item restante do "Checklist final do épico").
-2. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
+1. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
    `opencode.json` (L-040 — risco de travar subagente, achado Minor do review
    do PR #87)? (b) instalar as outras 16 skills de
-   `intense-visions/harness-engineering`?
-3. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
+   `intense-visions/harness-engineering`? (c) alinhar main local ao
+   `origin/main` com `git reset --hard` (exige aval, L-043)?
+2. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
+3. Limpar branches locais antigas, se quiser: `feat/d2d4-texto-carimbo-feedback`,
+   `feat/f1-fase1`, `feat/f1-fase2`, `feat/seguranca-sweep` (esta última tem
+   o handoff local `3650e88` — conteúdo já refletido aqui e na main após o
+   próximo commit de memória).
 
 ## WIP local (não commitado)
 
@@ -147,6 +157,9 @@ Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar 
 
 # Histórico (sessões anteriores, resumido)
 
+- **2026-12-04 (release v0.5.0)**: PR #88 (release) squash-mergeado em `main`
+  + tag `v0.5.0` pushada; main local alinhada via merge `-X theirs` (bloqueio
+  L-043 de reset). Épico seguranca-sweep: 7 task PRs + 1 release, todos CI 2/2.
 - **2026-12-04 (ACEITA)**: PR #87 squash-mergeado (épico 7/7; 693 passed,
   99,08% local + Postgres verde no CI); code review 0 Critical/1 Important +
   6 Minor (Important + 4 corrigidos; 2 ficaram p/ decisão do usuário); L-066
