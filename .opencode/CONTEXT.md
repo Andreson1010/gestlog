@@ -1,142 +1,145 @@
-# Contexto da Sessão — épico seguranca-sweep: T5 implementada (PR #84)
+# Contexto da Sessão — ACEITA: teste escrito e gate verde (falta self-review + PR)
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-01.
-> Branch: `feat/sec-t05-historico` · HEAD: `c1c7e10` (+ consertos do review)
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
+> Branch: `feat/sec-aceita` · HEAD: `da38f42` (sem commits novos na branch;
+> código novo NÃO commitado — commit no PR).
+> Working copy: 6 `M` de memória/config herdados + `CONTEXT.md`/`LESSONS.md` +
+> spec.md + tasks.md do épico + 1 `??` (PDF) + **`?? tests/acceptance/
+> test_seguranca_sweep.py`** (novo, 2 testes).
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
-- `main` @ `2f3550e` (ahead 1 de origin). Tags `v0.1.0`..`v0.4.0`.
-- **ÉPICO ATIVO `feat/seguranca-sweep`**: T1 (#81), T2 (#82) e T3 (#83)
-  MERGEADAS. **T5 (I-9) IMPLEMENTADA** — PR #84 contra a integração, CI verde
-  nos 2 jobs (SQLite + Postgres), code review APPROVE WITH NITS (4 LOW
-  consertados no PR). Próxima: **merge do #84 → T4 → T6 → ACEITA**.
-- **Gates (T5)**: suite completa verde (2026-12-01): **668 passed, 3 skipped,
-  99,07% cobertura** via `wsl -d Ubuntu` (L-057); black/ruff limpos.
-- **Modelos (tudo pago)**: builders/default `opencode-go/glm-5.3-flash`; revisor
-  `code-reviewer-agent` em `opencode-go/deepseek-v4.1-flash`.
-- **Harness de dev**: `http://127.0.0.1:8000` (login `demo@gestlog.local` /
-  `demo12345`), `serve_dev.py` fora do repo.
-- **Codegraph MCP** ativo (`opencode.json`, commit `8f2c097` via T3); índice
-  local em `.codegraph/` (git-ignorado, com `.gitignore` interno protetor).
-- Docker Desktop NÃO estava rodando nesta sessão — matriz Postgres local
-  não executada; validação Postgres foi pelo CI do PR #84.
+- **ÉPICO ATIVO**: T1 (#81) a T6 (#86) **MERGEADAS**. Única task pendente: **ACEITA**.
+- **ACEITA — código escrito e testado**: `tests/acceptance/test_seguranca_sweep.py`
+  (2 testes, padrão `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, `AuditLog` com `pii == {"email","documento"}`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     quota 1 consumida bloqueia B ANTES do modelo (sem mensagens, sem conversa,
+     sem novo uso) e A segue respondendo (EDG-02).
+- **Gate completo verde (2026-12-04, WSL2)**: black + ruff limpos; 693 passed,
+  3 skipped, 99,08% de cobertura (gate de 80% ok). `make` NÃO existe no WSL —
+  os 3 comandos rodados individualmente.
+- Pendências do rascunho RESOLVIDAS: `llm_monthly_token_quota` default = 1_000_000
+  (config.py:47 — teste 1 não estoura); `MENSAGEM_QUOTA_EXCEDIDA` em
+  service.py:70; `db_session` comita livremente (SQLite StaticPool in-memory).
+- Migrações no head da integração: `5f1c4d61cc86` → … → `f4d5e6f7a8b9` (T5).
+  T4/T6/ACEITA não têm migração.
 
-## O que foi feito nesta sessão (2026-12-01) — CONCLUÍDO
+## Divergências corrigidas no mapa discriminante (verificado via git grep)
 
-- `/start`: handoff lido e validado contra o repo. Divergência única corrigida
-  no arquivo: cabeçalho apontava HEAD `833c097`; real era `4ea0939` (o próprio
-  commit de memória da sessão anterior). Resto do estado bateu (ahead 1, PDF
-  `??`, T1–T3 mergeadas).
-- **T5 implementada** (branch `feat/sec-t05-historico` cortada da integração):
-  constraint `uq_conversation_empresa_user` em `Conversation` (models.py);
-  migração `f4d5e6f7a8b9` fail-fast (ids em hex canônico, L-061) + batch;
-  `get_or_create` com `begin_nested` + releitura (HST-03); `get_by_user` DESC
-  (HST-04); 5 testes discriminantes; ADR
-  `docs/adr/seguranca-sweep-t5-historico-self-review.md` (procedimento manual
-  de resolução de duplicatas). Checklist da T5 em tasks.md `[x]`.
-- **Self-review** (`developer-self-reviewer`): 1 MEDIUM corrigido antes do PR
-  (portabilidade do `match=` entre dialetos — virou L-061) + 3 menores.
-- **PR #84 aberto** (com commit de memória `CONTEXT`/`LESSONS` no PR, per
-  handoff); CI verde 2/2; **code review** `code-reviewer-agent`: APPROVE WITH
-  NITS, 4 LOW (handoff defasado — corrigido aqui; doc-drift design.md
-  `drop_unique_constraint` → corrigido; asserção dos 2 ids no abort-test →
-  corrigido; dispose do engine espelho → corrigido).
-- Lições novas: **L-059, L-060** (+ L-061 via self-review); LESSONS consolidada
-  (~40 linhas, L-056..058 achatadas para uma linha).
+- `test_prod_recusa_segredo_default_e_curto` (nome citado em tasks.md:289-300)
+  NÃO existe — na real são dois: `test_prod_rejeita_segredo_de_dev` +
+  `test_prod_rejeita_segredo_curto` (tests/test_config.py:53,58).
+- `test_tokens_sem_metadata_sao_estimados_nunca_zero` vive em
+  `tests/agents/test_base.py` (não em metering, como o mapa antigo dizia).
+- Os outros 21 nomes existem e foram verificados. Success Criteria do spec.md
+  e o bloco ACEITA de tasks.md ATUALIZADOS com os nomes reais + checkbox
+  do teste de aceitação marcado (`[x]` com gate verde).
+
+## Plano do teste de aceitação (EXECUTADO)
+
+Arquivo `tests/acceptance/test_seguranca_sweep.py` (padrão `db_session` +
+`fake_model_cls` de `tests/copilot/test_service.py`, `_tool_comum` incluso),
+exatamente como planejado no rascunho da sessão anterior — ver "Estado atual".
+O mapa VERIFICADO dos testes discriminantes (C-1 + I-1..I-13) agora mora no
+Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar aqui.
 
 ## Decisões e regras (não esquecer)
 
+- **Permissões opencode (formato V2)**: action de tool MCP = `<server>_<tool>`
+  (hífen preservado), wildcard `chrome-devtools_*` funciona; `agents.<id>`
+  mergeia com o `.md` do mesmo ID (last-match vence). Não misturar V1/V2 no
+  MESMO arquivo de agente.
+- **Config do opencode não é hot-reload** — reiniciar a sessão após editar
+  `opencode.json` ou `.md` de agente/skill.
 - **Gate local**: sempre WSL2 (`wsl -d Ubuntu bash -lc "cd /mnt/c/Users/ander/
-  8_projetos/gestlog && uv run ..."` — caminho COM `/Users/`); host Windows
-  bloqueado pelo SAC (L-035). `uv run` direto falha se o `.venv` estiver
-  desatualizado — rodar `uv sync --extra dev` antes.
-- **Git**: estado do working copy verificado pelo git do HOST — diff/stat do
-  WSL em repo Windows é ruído CRLF em massa (L-055).
+  8_projetos/gestlog && uv run ..."`); host Windows bloqueado pelo SAC
+  (L-035/L-057). `.venv` sumido: `uv sync --extra dev`.
+- **Git**: estado do working copy pelo git do HOST (L-055). `rg` NÃO existe no
+  pwsh (L-034) — usar Grep/`git grep`/`Select-String`.
 - **Editar arquivos** SEM cmdlets de conteúdo pwsh (L-050) — usar Read/Edit/Write.
-- **Handoff sujo em checkout**: `gh pr merge` sem `--delete-branch` e troca de
-  branch com preservação por cópia byte-a-byte (L-058).
-- **Processo**: self-review → PR → code review independente → squash-merge;
-  `main` nunca recebe push direto; feature-factory / ship-feature canônicos.
-- **Convite**: aceite só cria CONTA NOVA — jamais redefine senha de e-mail
-  registrado (takeover cross-tenant; L-048/ADR `ad-015-...`).
-- **PII**: ordem de redação fixa EMAIL → CNPJ → CPF → TELEFONE → ENDERECO →
-  CEP → NOME; redação acontece ANTES do LLM; teste discriminante por categoria.
+- **Editar JSON/YAML**: string-match pode cair no pai errado — verificar o
+  CAMINHO da chave após editar (L-065).
+- **Checkbox `[x]`** só com código escrito E gate verde (L-044/45) — o mapa
+  discriminante acima só vira `[x]` no spec/tasks depois da suite passar.
+- **Processo**: self-review → PR → code review independente → consertos →
+  squash-merge; `main` nunca recebe push direto. PR da ACEITA leva os 6 `M`
+  de memória junto (precedente).
 - **Codegraph**: `codegraph_codegraph_explore` é a primeira ferramenta para
-  entender/editar código; 1 chamada equivale a um loop de grep+read.
-- Regras detalhadas: ADRs em `docs/adr/` e `.opencode/LESSONS.md` (até L-058).
+  entender/editar código.
 
 ## Próximos passos / bloqueios
 
-1. **T5 (histórico, migração 4)** — PENDENTE, próxima task. Branch
-   `feat/sec-t05-<slug>` cortada da integração (que carrega o handoff local);
-   detalhes e checklists em `docs/specs/features/seguranca-sweep/tasks.md`
-   (T1–T3 `[x]`). Atenção à L-052 na migração (downgrade alveja o PAI).
-2. Depois: T4 (fontes, sem migração) → T6 (config/rede, sem migração) → ACEITA
-   (bateria final).
-3. **Backlog do épico**: achados LOW da varredura (CSRF token, pool_pre_ping,
-   dedup ItemCorrecao etc.) + débito `ConviteRepository.purgar_email` (MEDIUM
-   do review #83, sancionado) + TLD IDN (limitação documentada).
-4. Docker Desktop precisa estar rodando para a matriz Postgres local (`docker
-   start gestlog-pg`).
+1. **Self-review + ADR** (`developer-self-reviewer`) → commit → PR da ACEITA
+   contra `feat/seguranca-sweep` (levando os 6 `M` de memória + spec/tasks do
+   épico; precedente) → code review independente → squash-merge.
+2. **Decisão do usuário (pendente)**: instalar as outras 16 skills de
+   `intense-visions/harness-engineering` (`npx skillfish add … --all`)?
+3. Após ACEITA mergeada: PR de release `feat/seguranca-sweep → main` + tag
+   `v0.5.0`.
+4. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
 
 ## WIP local (não commitado)
 
-- Nada no código — este handoff é reescrito a cada `/end`; a versão commitada
-  no PR #84 reflete a T5 implementada.
-- `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.pdf` (não rastreado
-  de propósito, decisão do autor).
-- `.agents/skills/` e `skills-lock.json`: ignorados pelo git.
+- ` M` (memória/config, sessão 2026-12-03 — harness): `opencode.json`
+  (MCPs + agents.permissions + permission na raiz),
+  `.opencode/agent/{backend-builder,frontend-builder,developer-self-reviewer}.md`,
+  `.opencode/skills/feature-factory/SKILL.md`, `.opencode/LESSONS.md` (L-065).
+- ` M` (ACEITA, sessão 2026-12-04): `.opencode/CONTEXT.md` (este handoff),
+  `docs/specs/features/seguranca-sweep/{spec,tasks}.md` (discriminantes +
+  checkboxes).
+- `??` novos: `tests/acceptance/test_seguranca_sweep.py` (código da ACEITA);
+  `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` (convertido do PDF pela
+  sessão 2026-12-04; não rastreado de propósito, decisão do autor).
+- `.agents/skills/`, `skills-lock.json`, `.playwright-mcp/`: ignorados pelo git.
 
 ## Artefatos do graphify
 
-- **Graphify indisponível** — MCP removido da config no PR #78; ferramentas
-  não presentes nesta sessão. Nós/arestas/comunidades: **não verificado**.
-- `graphify-out/` LOCAL existe (grafo de 2026-09-21, commit `5845358f`) e é
-  ignorado por design — não remover do `.gitignore` nem comitar.
-- Codegraph (substituto de leitura estrutural): índice local em
-  `.codegraph/codegraph.db`; frescor não verificado nesta sessão (sem editas
-  de código, deve estar atual).
+- **Graphify indisponível** — MCP removido da config no PR #78; ferramentas não
+  presentes nesta sessão. Nós/arestas/comunidades: **não verificado**.
+- `graphify-out/` LOCAL existe (grafo de 2026-09-21) e é ignorado por design —
+  não remover do `.gitignore` nem comitar.
+- Codegraph (substituto): usado nesta sessão para explorar service/metering/
+  repositories/conftest; índice fresco nos módulos lidos (nenhum editado).
 
 ## Documentos de projeto relevantes
 
-- **Épico**: `docs/specs/features/seguranca-sweep/{spec,design,tasks}.md` —
-  tasks.md com T1–T3 `[x]`; design.md doc-drift RESOLVIDO na sessão de
-  2026-11-30 (regex §T3 + assinatura da purga).
-- **ADRs**: `docs/adr/seguranca-sweep-t{1,2,3}-*-self-review.md` — ADR da T3
-  editado em 2026-11-30 (§2.1 ordem CNPJ↔CPF; §4 limitação TLD IDN).
-- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md`.
-- **Codebase**: `docs/specs/codebase/TESTING.md` (matriz Postgres).
-- **Memória**: `.opencode/LESSONS.md` (até L-058, consolidada ~40 linhas;
-  nenhuma lição nova nesta sessão).
-- **Config**: `AGENTS.md`, `README.md`, `Makefile` intocados; `opencode.json`
-  com codegraph MCP — commitado em `8f2c097`.
-- **Skills**: `.opencode/skills/{build-with-tests,code-reviewer,feature-factory,
-  git-workflow,ship-feature,write-fluid-hybrid-adr}` canônicas.
-- **Código tocado (sessão de 2026-11-30)**: `src/gestlog/audit/retencao.py`,
-  `src/gestlog/privacy/redacao.py`, `tests/audit/test_retencao.py`.
+- **Épico**: `docs/specs/features/seguranca-sweep/{spec,design,tasks.md}`
+  (T1–T6 `[x]`; ACEITA em `tasks.md:306`; Success Criteria em `spec.md:490-513`).
+- **Padrões de teste lidos**: `tests/acceptance/test_f1_mvp.py`,
+  `tests/copilot/test_service.py` (padrão alvo), `tests/conftest.py`
+  (FakeChatModel/fixtures), `tests/apoio.py`.
+- **Código lido (não editado)**: `src/gestlog/copilot/{service,metering}.py`,
+  `src/gestlog/privacy/redacao.py`, `src/gestlog/audit/eventos.py`,
+  `src/gestlog/repositories/{empresas,conversations}.py`.
+- **Memória**: `.opencode/LESSONS.md` (L-065 topo; sem lição nova nesta sessão).
+- **Projeto**: `docs/specs/project/{PROJECT,ROADMAP,STATE}.md`, `AGENTS.md`,
+  `README.md`, `Makefile` intocados.
 
 ---
 
 # Histórico (sessões anteriores, resumido)
 
-- **2026-11-30 (T3, fechamento)**: consertos baratos do review do #83 em
-  `4ac77ec` (rowcount, doc-drift, testes de isolamento/fail-safe); gate verde
-  (663 passed, 99,10%) → CI verde → squash-merge PR #83 (`833c097`); branch de
-  task apagada; lição L-058; LESSONS consolidada.
-- **2026-11-26 (T3, parte 1)**: fix de e-mail Unicode (`9ffbbee`) + code
-  review APPROVE do PR #83 (1 MEDIUM sancionado + 5 LOW). Handoff gravado.
-- **2026-11-25/26 (épico T1–T3)**: T1 quota/metering (PR #81) e T2 identidade
-  (PR #82) mergeados; T3 PII/LGPD commitado na task branch (redação PII,
-  purga de convites, fail-safe retention, migração `f3c4d5e6f7a8`). LESSONS
-  até L-057 (L-052 downgrade pai, L-053 stash/restore, L-054 tool call fake
-  canônica, L-055 diff cross-EOL, L-056 IntegrityError em rotas).
-- **2026-11-25 (skills)**: skills mattpocock 39→14 em `.agents/skills/`
-  (git-ignoradas); L-051; commit `2f3550e` em `main`.
-- **2026-11-06**: quitação D1–D7 via PRs #78/#79/#80. Lições L-045..L-050.
+- **2026-12-04 (ACEITA)**: teste de aceitação escrito e verde (693 passed,
+  99,08%); mapa discriminante verificado e gravado no Success Criteria do spec
+  (2 nomes corrigidos); spec/tasks marcados. Sem lição nova.
+- **2026-12-03 (harness)**: MCP playwright removido; chrome-devtools restrito
+  por agente (V2); bloco `permission` resgatado de dentro de `mcp`;
+  dessincronias SKILL.md × agentes corrigidas; L-065.
+- **2026-12-01 (épico T4+T5+T6)**: PRs #84/#85/#86 squash-mergeados (T5
+  unicidade de conversa, T4 injeção/fontes, T6 config/rede fail-closed).
+  Suite 691 passed, 99,08%; lições L-059..L-064.
+- **2026-11-25/30 (T1–T3)**: T1 quota/metering (#81), T2 identidade (#82),
+  T3 PII/LGPD (#83, migração `f3c4d5e6f7a8`).
+- **2026-11-25 (skills)**: skills mattpocock 39→14; commit `2f3550e` em `main`.
+- **2026-11-06**: D1–D7 via PRs #78/#79/#80. Lições L-045..L-050.
 - **2026-10-26**: endurecimento da allowlist do revisor (#77); L-043.
-- **2026-10-22**: débito Postgres no CI (matriz de dialetos, PR #74); L-040/L-039.
-- **2026-10-07**: AD-027 quitado (FKs de `user.id` → GUID, PR #73).
+- **2026-10-22**: débito Postgres no CI (matriz de dialetos, PR #74).
+- **2026-10-07**: AD-027 quitado (FKs → GUID, PR #73).
 - **2026-09-30**: relatórios operacionais (#66) + release v0.4.0 (#67); FU-1 (#68).
 - **2026-09-18**: F1 completa (34/34) + release v0.1.0.

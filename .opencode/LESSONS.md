@@ -2,26 +2,19 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
-## L-064 · 2026-12-01 · validador mode="after" não envelopa exceção que não é ValueError
-Gatilho/Erro: no self-review da T6, `_execucao_prod` chamava `make_url(database_url)` sem tratar URL malformada — SQLAlchemy lança `ArgumentError` (ou `ValueError` cru de `int()`) e pydantic só envelopa `ValueError`/`AssertionError` em `model_validator(mode="after")`, então `Settings()` explodia com exceção crua fora da estratégia de erro do design ("ValueError no model_validator"). Regra: parse de URL/config dentro de validador pydantic → capturar as exceções da lib e relançar como `ValueError` com mensagem limpa (sem reproduzir a string original, que pode carregar senha). Evidência: sonda com 3 URLs malformadas (ArgumentError ×2, ValueError ×1) + helper `_url_database`; `test_database_url_malformada_recusa_subida_com_mensagem_limpa` verde.
-
-## L-063 · 2026-12-01 · condição de segurança do design é contrato, não paráfrase
-Gatilho/Erro: no self-review da T4, apliquei `_sanitizar_marcadores` a TODO conteúdo de ToolMessage do ramo intermediário — mas o design.md prescreve literalmente `chamada["name"] != NOME_TOOL_RESPOSTA`: num lote multi-call, a tool terminal chegava pelo caminho intermediário e tinha a trilha legítima "Fontes:" destruída. Regra: quando o design prescreve uma condição/predicado exato para um guarda de segurança, copiá-lo verbatim para o código — "intermediário" (paráfrase) ≠ "tudo que não é o retorno terminal" (contrato). Evidência: guarda `if call["name"] != NOME_TOOL_RESPOSTA` no helper `_ferramentas_intermediarias`; suíte focada verde.
-
-## L-062 · 2026-12-01 · estender função próxima do teto sem extrair helper
-Gatilho/Erro: ao acumular `tools_consultadas` e sanitizar inline no `node` do especialista (agents/base.py), a função cresceu de 43 para 54 linhas — acima do teto de 50 do AGENTS.md, só percebido no self-review. Regra: ao adicionar um ramo novo a uma função a <10 linhas do teto, extrair o ramo para helper nomeado em vez de engordar o corpo (extração do ramo de tools intermediárias baixou o nó para 44). Evidência: contagem def-a-def 54→44 linhas; `tests/agents/test_specialists.py` verde.
-
-## L-061 · 2026-12-01 · id no `match=` tem que bater com o FORMATO de saída do dialeto
-Gatilho/Erro: no achado do self-review da T5, `pytest.raises(RuntimeError, match=<id hex>)` do fail-fast casava só no SQLite — no Postgres o `str(uuid.UUID)` devolve o id COM traços (hex vira não-substring) e o teste estouraria no job Postgres do CI, que eu tinha adiado para o PR. Regra: mensagem de erro de migração que lista ids de coluna uuid → normalizar para UM formato canônico (`str(linha).replace("-", "")` = hex) e fazer o `match=` no mesmo formato; semear e casar nunca divergem (irmã da L-060, lado saída). Evidência: análise dos formatos hex vs tracejado + `test_migracao_aborta_com_conversas_duplicadas` verde após normalizar na migração.
-
-## L-060 · 2026-12-01 · semeadura bruta tem que bater o binding por tipo de coluna
-Gatilho/Erro: no teste HST-04 (T5), semeei `conversation` via SQL cru com `user_id` como `uuid4().hex` — `get_by_user` voltou `None`. Causa: `Uuid` (SQLAlchemy) liga hex SEM traços, mas `GUID` (FastAPI Users) liga `str(uuid)` COM traços; a semeadura e a consulta usavam formatos divergentes. Regra: em semeadura bruta para colunas de id, conferir o bind processor do tipo da coluna (`Uuid` → `.hex`; `GUID` → `str(uuid)`) e usar o MESMO formato no INSERT e no parâmetro de consulta. Evidência: `test_leitura_devolve_a_conversa_mais_recente` vermelho→verde com `str(user_id)`.
-
-## L-059 · 2026-12-01 · BatchOperations não tem drop_unique_constraint
-Gatilho/Erro: no `downgrade` da migração 4 (T5) chamei `batch.drop_unique_constraint(...)` — `AttributeError: 'BatchOperations' object has no attribute 'drop_unique_constraint'`; 9 testes de migração pré-existentes caíram em cascata (o downgrade encadeado passa pela migração nova). Regra: no batch, exclusão de qualquer constraint é `batch.drop_constraint(nome, type_="unique")` (ou "check"/"fk") — só `create_unique_constraint` tem atalho próprio. Evidência: `test_migracao_conversa_unica_round_trip` + suíte de migrações verde (668 passed, 99,07%).
+## L-066 · 2026-12-04 · lint verde ≠ função dentro do teto de linhas
+Gatilho/Erro: no teste de aceitação da ACEITA dei a função por pronta com black/ruff verdes — nenhum dos dois mede tamanho de função; o teste 1 nasceu com 66 linhas contra o teto de 50 do AGENTS.md (todos os demais de `tests/acceptance/` cumpriam). Regra: linters não checam teto de linhas/aninhamento — medir a função (AST ou contagem) antes de dar por pronta; >50 → extrair helper preservando o nome citado no spec. Evidência: `test_seguranca_sweep.py` 66→46 linhas (helpers `_assert_pii_redigida` + `_segundo_turno_na_mesma_conversa`); 2 testes + black + ruff verdes.
 
 ## Anteriores (uma linha por erro)
 
+- **L-065** (2026-12-03): editar JSON/YAML por string-match caiu no pai errado (âncora `"permission": {` vivia aninhada em `mcp`) → após editar, verificar o CAMINHO da chave nova (parse + nível), não apenas "JSON válido" (`mcp`/`agents`/`permission` movidos à raiz do opencode.json).
+
+- **L-064** (2026-12-01): validador pydantic `mode="after"` não envelopa exceção que não é ValueError/AssertionError → capturar a exceção da lib e relançar como `ValueError` com mensagem limpa (sem reproduzir a string original, que pode carregar senha).
+- **L-063** (2026-12-01): condição de guarda prescrita pelo design é contrato, não paráfrase — copiar verbatim (`chamada["name"] != NOME_TOOL_RESPOSTA`); paráfrase "intermediário" destruiu a trilha "Fontes:" de um turno legítimo.
+- **L-062** (2026-12-01): função a <10 linhas do teto de 50 + ramo novo → extrair helper, não engordar (node do especialista 54→44 linhas).
+- **L-061** (2026-12-01): id de coluna uuid em mensagem de erro/teste em hex canônico (`str(...).replace("-","")`) — Postgres imprime tracejado e o `match=` estouraria no CI.
+- **L-060** (2026-12-01): semeadura bruta tem que bater o bind processor por tipo de coluna — `Uuid` liga `.hex` SEM traços, `GUID` liga `str(uuid)` COM traços; INSERT e consulta no MESMO formato.
+- **L-059** (2026-12-01): no batch, exclusão de constraint é `batch.drop_constraint(nome, type_="unique")` — `BatchOperations` não tem `drop_unique_constraint` (cascata de 9 testes de migração).
 - **L-058** (2026-11-30): pr-merge com handoff sujo aborta checkout local — `gh pr merge` SEM `--delete-branch`; trocar de branch depois com preservação por cópia byte-a-byte.
 - **L-057** (2026-11-25): TODO comando de gate/WSL leva `-d Ubuntu` explicitamente (default do host é docker-desktop, sem bash).
 - **L-056** (2026-11-25): ao introduzir/restringir unicidade, auditar TODAS as rotas que gravam no recurso — handler de `IntegrityError` com rollback e resposta de conflito em cada uma.
@@ -35,8 +28,7 @@ Gatilho/Erro: no `downgrade` da migração 4 (T5) chamei `batch.drop_unique_cons
 - **L-048** (2026-11-06): token que o EMISSOR possui nunca prova posse do e-mail; fluxo sem autenticação NUNCA altera credencial de usuário existente — convite só cria conta nova (takeover cross-tenant, review CRITICAL PR #80).
 - **L-047** (2026-11-06): poda de estrutura mutável por uso só ANTES de inserir a chave corrente; gatilho por tamanho pré-inserção usa `>=`; teste da borda na frente.
 - **L-046** (2026-11-06): em `htmx-ext-sse`, `hx-ext="sse"` + `sse-connect` + `sse-close` vão no ancestral comum a TODOS os `sse-swap` (fonte só em ancestrais) — ler o código da extensão antes de aninhar atributos.
-- **L-045** (2026-11-06): item de doc com parte quitada parte pendente fica `[ ]` listando o residual — nunca `[x]` parcial (recaída da L-044 por subitem).
-- **L-044** (2026-10-28): checkbox de dívida `[x]` antes de implementar → só com código escrito E gate verde.
+- **L-044/45** (2026-10/11): checkbox `[x]` só com código escrito E gate verde; item com parte quitada fica `[ ]` listando o residual (L-045 é recaída da L-044).
 - **L-043** (2026-10-26): allowlist do revisor contornável (refspec, `branch -f`, negação ancorada, `--no-index`) → negação por flag casa em qualquer posição e vem DEPOIS dos allows; valide EXECUTANDO bypass.
 - **L-042** (2026-10-26): comitei CONTEXT.md com estado inexistente no HEAD → confirme com `git status`/`git show` antes de alegar estado (absorve L-041).
 - **L-040** (2026-10-22): `bash "*": ask` travou subagente não-interativo → allowlist read-only + catch-all `deny` (nunca `ask`).

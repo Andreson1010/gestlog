@@ -306,17 +306,19 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 ### ACEITA: bateria de aceitação do épico
 
 **What**:
-- [ ] Teste de aceitação ponta-a-ponta do turno seguro (fake model + db_session):
+- [x] Teste de aceitação ponta-a-ponta do turno seguro (fake model + db_session):
       quota aplicada → PII redigida → turno gravado na conversa única → fontes
-      válidas → tokens registrados (encadeia T1..T5).
-- [ ] Atualizar o checklist de cobertura dos achados (C-1 + I-1..I-13) com o teste
+      válidas → tokens registrados (encadeia T1..T5) —
+      `tests/acceptance/test_seguranca_sweep.py` (2 testes, verde local via WSL2).
+- [x] Atualizar o checklist de cobertura dos achados (C-1 + I-1..I-13) com o teste
       discriminante de cada um — nenhum achado sem teste que reprove a versão
-      vulnerável.
-- [ ] Conferir gate final: `make check` (format + lint + test) e matriz Postgres no
-      CI.
+      vulnerável (Success Criteria do spec, com nomes verificados em `tests/`).
+- [x] Conferir gate final: `make check` (format + lint + test) e matriz Postgres no
+      CI (SQLite local via WSL2: 693 passed, 99,08%; Postgres via matriz do CI no
+      PR — `make` indisponível no WSL, comandos rodados individualmente).
 
-**Where**: `tests/acceptance/` (padrão do `test_f1_mvp.py`),
-`tests/test_migrations.py` (4 revisions novas)
+**Where**: `tests/acceptance/` (padrão de `tests/copilot/test_service.py`:
+`db_session` + `fake_model_cls`; ACEITA não tem migração)
 **Depends on**: T1..T6 · **Requirement**: todos (SUCESSO do spec) · **Tests**:
 acceptance · **Gate**: completo
 
