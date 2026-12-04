@@ -1,18 +1,26 @@
-# Contexto da Sessão — ACEITA: PR #87 aberto, aguardando CI Postgres + merge
+# Contexto da Sessão — ÉPICO SEGURO COMPLETO: ACEITA mergeada (falta release v0.5.0)
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
-> Branch: `feat/sec-aceita` · commit `e041eae` (ACEITA completo) · pushado.
-> **PR #87** aberto contra `feat/seguranca-sweep` (URL:
-> https://github.com/Andreson1010/gestlog/pull/87). Working copy: só
-> `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??` (intencional).
+> Branch atual: `feat/seguranca-sweep` · head `19c19f0` (squash do PR #87).
+> **PR #87 MERGEADO** (squash, CI 2/2 verde incl. matriz Postgres).
+> Working copy: só `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??`
+> (intencional). Branch `feat/sec-aceita` apagada localmente.
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
-- **ÉPICO**: T1 (#81) a T6 (#86) **MERGEADAS**; **ACEITA no PR #87** (aguardando
-  CI + merge). Commit `e041eae` leva: teste de aceitação, spec/tasks do épico,
-  ADR, memória `.opencode/` e `opencode.json` (precedente).
+- **ÉPICO FECHADO**: T1 (#81) a T6 (#86) + **ACEITA (#87) — 7/7 mergeadas**.
+  Todas as Success Criteria do spec `[x]` (incl. gate nos dois dialetos).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+  1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
+     dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
+     conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
+  2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
 - **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
   `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
   1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
@@ -89,16 +97,14 @@ Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar 
 
 ## Próximos passos / bloqueios
 
-1. **CI do PR #87**: conferir job Postgres (matriz de dialetos); com verde,
-   marcar os critérios `[ ]`→`[x]` do spec/tasks (gate Postgres) num commit
-   final e **squash-merge** (`gh pr merge --squash` SEM `--delete-branch` se
-   houver handoff sujo — L-058), depois sincronizar `feat/seguranca-sweep`.
+1. **PR de release** `feat/seguranca-sweep → main` + tag `v0.5.0` (épico
+   completo: 7/7 PRs mergeados; PR de release documentado conforme fluxo de
+   feature do AGENTS.md — item restante do "Checklist final do épico").
 2. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
-   `opencode.json` (L-040)? (b) instalar as outras 16 skills de
+   `opencode.json` (L-040 — risco de travar subagente, achado Minor do review
+   do PR #87)? (b) instalar as outras 16 skills de
    `intense-visions/harness-engineering`?
-3. Após ACEITA mergeada: PR de release `feat/seguranca-sweep → main` + tag
-   `v0.5.0`.
-4. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
+3. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.
 
 ## WIP local (não commitado)
 
@@ -141,9 +147,10 @@ Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar 
 
 # Histórico (sessões anteriores, resumido)
 
-- **2026-12-04 (ACEITA)**: teste de aceitação escrito e verde (693 passed,
-  99,08%); mapa discriminante verificado e gravado no Success Criteria do spec
-  (2 nomes corrigidos); spec/tasks marcados. Sem lição nova.
+- **2026-12-04 (ACEITA)**: PR #87 squash-mergeado (épico 7/7; 693 passed,
+  99,08% local + Postgres verde no CI); code review 0 Critical/1 Important +
+  6 Minor (Important + 4 corrigidos; 2 ficaram p/ decisão do usuário); L-066
+  com recorrência documentada (52→47 via `_assert_auditoria`).
 - **2026-12-03 (harness)**: MCP playwright removido; chrome-devtools restrito
   por agente (V2); bloco `permission` resgatado de dentro de `mcp`;
   dessincronias SKILL.md × agentes corrigidas; L-065.
