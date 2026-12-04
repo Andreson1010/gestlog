@@ -313,9 +313,9 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
 - [x] Atualizar o checklist de cobertura dos achados (C-1 + I-1..I-13) com o teste
       discriminante de cada um — nenhum achado sem teste que reprove a versão
       vulnerável (Success Criteria do spec, com nomes verificados em `tests/`).
-- [x] Conferir gate final: `make check` (format + lint + test) e matriz Postgres no
-      CI (SQLite local via WSL2: 693 passed, 99,08%; Postgres via matriz do CI no
-      PR — `make` indisponível no WSL, comandos rodados individualmente).
+- [x] Gate local (format + lint + test) no SQLite via WSL2 — 693 passed, 99,08%
+      (`make` indisponível no WSL; comandos rodados individualmente).
+- [ ] Matriz Postgres do CI verde no PR (fecha o "Checklist final do épico").
 
 **Where**: `tests/acceptance/` (padrão de `tests/copilot/test_service.py`:
 `db_session` + `fake_model_cls`; ACEITA não tem migração)

@@ -7,6 +7,7 @@ controles do épico de segurança atuam JUNTOS em um único fluxo de turno.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from gestlog.copilot.service import (
     MENSAGEM_QUOTA_EXCEDIDA,
     CopilotService,
 )
+from gestlog.db.models import UsageRecord
 from gestlog.repositories.catalog import StockRepository
 from gestlog.repositories.conversations import (
     ConversationRepository,
@@ -117,7 +119,12 @@ def _segundo_turno_na_mesma_conversa(
 def test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria(
     db_session: Session, fake_model_cls: type
 ) -> None:
-    """C-1 + I-5 + I-7 + I-8 + I-9 no MESMO fluxo de dois turnos do tenant."""
+    """C-1 + I-5 + I-9 no MESMO fluxo de dois turnos do tenant.
+
+    O bloqueio de quota (I-8) é o teste seguinte; o caminho de estimativa do
+    I-7 é cobertura de ``tests/agents/test_base.py`` — aqui o fake sempre
+    carrega ``usage_metadata``.
+    """
     empresa = _empresa(db_session, "A", quota=1_000_000)
     usuario = criar_usuario(db_session)
     StockRepository(db_session).upsert(empresa, "SKU-1", "Caixa", 120, 50, "A1")
@@ -134,7 +141,7 @@ def test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria(
 
     assert "Repor SKU-1" in resposta
     assert recomendacao_id is not None
-    tools = {tool.name: tool for tool in model.bound_tools}
+    tools = {tool.name: tool for tool in servico.tools_por_dominio()["estoque"]}
     assert "quantidade 120" in tools["consultar_estoque"].invoke({"sku": "SKU-1"})
     _assert_pii_redigida(model, servico)
 
@@ -156,6 +163,7 @@ def test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria(
     }
     assert por_evento["pergunta"].user_id == usuario
     assert set(por_evento["pergunta"].detalhe["pii"]) == {"email", "documento"}
+    assert por_evento["recomendacao"].detalhe["fontes"] == ["estoque"]
 
     _segundo_turno_na_mesma_conversa(
         fake_model_cls, db_session, empresa, usuario, conversas[0].id
@@ -167,7 +175,14 @@ def test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a(
 ) -> None:
     """I-8 + EDG-02: recusa local à empresa B; empresa A segue respondendo."""
     bloqueada = _empresa(db_session, "B", quota=1)
-    UsageRepository(db_session).record(bloqueada, "modelo", 1)
+    db_session.add(
+        UsageRecord(
+            empresa_id=bloqueada,
+            modelo="modelo",
+            tokens=1,
+            created_at=datetime.now(UTC) + timedelta(days=1),
+        )
+    )
     db_session.commit()
     saudavel = _empresa(db_session, "A")
     usuario_b = criar_usuario(db_session)

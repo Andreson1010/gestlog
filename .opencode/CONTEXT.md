@@ -1,32 +1,46 @@
-# Contexto da Sessão — ACEITA: teste escrito e gate verde (falta self-review + PR)
+# Contexto da Sessão — ACEITA: PR #87 aberto, aguardando CI Postgres + merge
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
-> Branch: `feat/sec-aceita` · HEAD: `da38f42` (sem commits novos na branch;
-> código novo NÃO commitado — commit no PR).
-> Working copy: 6 `M` de memória/config herdados + `CONTEXT.md`/`LESSONS.md` +
-> spec.md + tasks.md do épico + 1 `??` (PDF) + **`?? tests/acceptance/
-> test_seguranca_sweep.py`** (novo, 2 testes).
+> Branch: `feat/sec-aceita` · commit `e041eae` (ACEITA completo) · pushado.
+> **PR #87** aberto contra `feat/seguranca-sweep` (URL:
+> https://github.com/Andreson1010/gestlog/pull/87). Working copy: só
+> `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` `??` (intencional).
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph (supervisor + transporte/fornecedores/estoque),
   FastAPI + Jinja2/HTMX/SSE + Postgres (`empresa_id`) + FastAPI Users.
-- **ÉPICO ATIVO**: T1 (#81) a T6 (#86) **MERGEADAS**. Única task pendente: **ACEITA**.
-- **ACEITA — código escrito e testado**: `tests/acceptance/test_seguranca_sweep.py`
-  (2 testes, padrão `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
+- **ÉPICO**: T1 (#81) a T6 (#86) **MERGEADAS**; **ACEITA no PR #87** (aguardando
+  CI + merge). Commit `e041eae` leva: teste de aceitação, spec/tasks do épico,
+  ADR, memória `.opencode/` e `opencode.json` (precedente).
+- **ACEITA**: `tests/acceptance/test_seguranca_sweep.py` (2 testes, padrão
+  `db_session` + `fake_model_cls` de `tests/copilot/test_service.py`):
   1. `test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria` —
      dois turnos: PII não chega ao modelo/histórico (marcadores `[EMAIL]`/`[DOCUMENTO]`),
      conversa ÚNICA com 4 mensagens, `Recommendation.fontes == ["estoque"]`,
-     `UsageRecord.tokens > 0`, `AuditLog` com `pii == {"email","documento"}`.
+     `UsageRecord.tokens > 0`, auditoria com eventos `pergunta` + `recomendacao`.
   2. `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a` —
-     quota 1 consumida bloqueia B ANTES do modelo (sem mensagens, sem conversa,
-     sem novo uso) e A segue respondendo (EDG-02).
-- **Gate completo verde (2026-12-04, WSL2)**: black + ruff limpos; 693 passed,
-  3 skipped, 99,08% de cobertura (gate de 80% ok). `make` NÃO existe no WSL —
-  os 3 comandos rodados individualmente.
-- Pendências do rascunho RESOLVIDAS: `llm_monthly_token_quota` default = 1_000_000
-  (config.py:47 — teste 1 não estoura); `MENSAGEM_QUOTA_EXCEDIDA` em
-  service.py:70; `db_session` comita livremente (SQLite StaticPool in-memory).
+     semente de uso (created_at = now+1d, imune a virada de mês) bloqueia B ANTES
+     do modelo (fake em silêncio, sem conversa, sem uso novo) e A responde (EDG-02).
+- **Self-review (fase 5.5)**: `docs/adr/aceita-self-review.md`; achado corrigido
+  (teste 1 extraído 66→46 linhas via `_assert_pii_redigida` +
+  `_segundo_turno_na_mesma_conversa`; lição L-066 em `LESSONS.md`).
+- **Code review independente (PR #87)**: 0 Critical, 1 Important + 6 Minor.
+  Important (checkboxes de gate antecipados) e 4 Minor CORRIGIDOS em commit novo:
+  spec.md/tasks.md separados em "SQLite `[x]` / Postgres `[ ]`"; docstring do
+  teste 1 honesta (C-1+I-5+I-9); tool de tenant lida via `tools_por_dominio()`
+  (não `model.bound_tools`, que só guarda o último especialista); semente de
+  quota imune a virada de mês; asserção do evento `recomendacao` na auditoria.
+- **Minor NÃO corrigidos** (para o usuário decidir):
+  1. `opencode.json` catch-all `bash "*": "ask"` na raiz — risco L-040 de
+     travar subagente (builders usam `git -C ...` que não casa com allowlist).
+     Sugestão do revisor: catch-all `deny` + allows read-only. É config do
+     harness da sessão anterior — mudar só com aval do usuário.
+  2. Helpers `_tool_comum`/`_texto_recebido` duplicam os de
+     `tests/copilot/test_service.py` — precedente de `test_f1_mvp.py`; deixar.
+- **Gate**: SQLite local verde (693 passed, 3 skipped, 99,08%); **falta a
+  matriz Postgres do CI** no PR (critério `[ ]` no spec/tasks — só vira `[x]`
+  com CI verde).
 - Migrações no head da integração: `5f1c4d61cc86` → … → `f4d5e6f7a8b9` (T5).
   T4/T6/ACEITA não têm migração.
 
@@ -75,11 +89,13 @@ Success Criteria de `spec.md` (linhas ~490-535) — fonte única, não duplicar 
 
 ## Próximos passos / bloqueios
 
-1. **Self-review + ADR** (`developer-self-reviewer`) → commit → PR da ACEITA
-   contra `feat/seguranca-sweep` (levando os 6 `M` de memória + spec/tasks do
-   épico; precedente) → code review independente → squash-merge.
-2. **Decisão do usuário (pendente)**: instalar as outras 16 skills de
-   `intense-visions/harness-engineering` (`npx skillfish add … --all`)?
+1. **CI do PR #87**: conferir job Postgres (matriz de dialetos); com verde,
+   marcar os critérios `[ ]`→`[x]` do spec/tasks (gate Postgres) num commit
+   final e **squash-merge** (`gh pr merge --squash` SEM `--delete-branch` se
+   houver handoff sujo — L-058), depois sincronizar `feat/seguranca-sweep`.
+2. **Decisão do usuário**: (a) trocar `bash "*": "ask"` → `deny` no
+   `opencode.json` (L-040)? (b) instalar as outras 16 skills de
+   `intense-visions/harness-engineering`?
 3. Após ACEITA mergeada: PR de release `feat/seguranca-sweep → main` + tag
    `v0.5.0`.
 4. Docker Desktop (`docker start gestlog-pg`) se quiser matriz Postgres local.

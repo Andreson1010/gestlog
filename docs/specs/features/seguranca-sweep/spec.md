@@ -545,6 +545,6 @@ Cada critério indica o teste discriminante que o prova (verificados em
       sem afetar a empresa A — `tests/acceptance/test_seguranca_sweep.py`
       (`test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria`,
       `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a`).
-- [x] Gate do repo verde nos dois dialetos: `black --check`, `ruff check`,
-      `pytest` (cobertura ≥ 80%) — SQLite local via WSL2: 693 passed, 99,08%;
-      Postgres via matriz do CI no PR.
+- [x] Gate verde no SQLite local via WSL2: `black --check`, `ruff check`,
+      `pytest` (693 passed, 3 skipped, cobertura 99,08% ≥ 80%).
+- [ ] Gate verde no Postgres (matriz de dialetos do CI no PR).
