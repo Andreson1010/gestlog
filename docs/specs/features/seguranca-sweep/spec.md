@@ -547,4 +547,5 @@ Cada critério indica o teste discriminante que o prova (verificados em
       `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a`).
 - [x] Gate verde no SQLite local via WSL2: `black --check`, `ruff check`,
       `pytest` (693 passed, 3 skipped, cobertura 99,08% ≥ 80%).
-- [ ] Gate verde no Postgres (matriz de dialetos do CI no PR).
+- [x] Gate verde no Postgres (matriz de dialetos do CI no PR) — job
+      "pytest (Postgres, matriz de dialetos)" SUCCESS no PR #87.

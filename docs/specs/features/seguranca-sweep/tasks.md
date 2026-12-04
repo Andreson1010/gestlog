@@ -315,7 +315,8 @@ HST-01..04, EDG-09 · **Tests**: integration + migration · **Gate**: completo
       vulnerável (Success Criteria do spec, com nomes verificados em `tests/`).
 - [x] Gate local (format + lint + test) no SQLite via WSL2 — 693 passed, 99,08%
       (`make` indisponível no WSL; comandos rodados individualmente).
-- [ ] Matriz Postgres do CI verde no PR (fecha o "Checklist final do épico").
+- [x] Matriz Postgres do CI verde no PR #87 — job "pytest (Postgres, matriz de
+      dialetos)" SUCCESS.
 
 **Where**: `tests/acceptance/` (padrão de `tests/copilot/test_service.py`:
 `db_session` + `fake_model_cls`; ACEITA não tem migração)
