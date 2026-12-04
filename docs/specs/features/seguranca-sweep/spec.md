@@ -489,27 +489,63 @@ justificadas em `design.md` §"Decisões técnicas".
 
 ## Success Criteria
 
+Cada critério indica o teste discriminante que o prova (verificados em
+`tests/`); os itens ficam `[x]` só com a suite verde no dialeto.
+
 - [ ] Um turno só-supervisor registra `tokens_usados > 0` e o registro por empresa
-      reflete supervisor + especialistas (C-1 fechado).
+      reflete supervisor + especialistas (C-1 fechado) —
+      `tests/copilot/test_metering.py::test_turno_so_supervisor_conta_tokens`.
 - [ ] Corrida de quota em Postgres de teste: exatamente um vencedor, soma dentro da
-      quota, empresa B nunca bloqueada pela A (I-8 fechado).
-- [ ] Sem `usage_metadata`, nenhuma contagem é 0 para texto não vazio (I-7 fechado).
+      quota, empresa B nunca bloqueada pela A (I-8 fechado) —
+      `tests/copilot/test_metering.py::test_corrida_da_quota_tem_um_vencedor_somente`
+      + `test_empresa_b_nao_bloqueada_pela_a`.
+- [ ] Sem `usage_metadata`, nenhuma contagem é 0 para texto não vazio (I-7
+      fechado) —
+      `tests/agents/test_base.py::test_tokens_sem_metadata_sao_estimados_nunca_zero`.
 - [ ] `Ana@X.COM ` e `ana@x.com` são a mesma identidade; índice único provado nos
-      dois dialetos (I-1 fechado).
-- [ ] `/cadastro` responde 429 na rajada (I-2 fechado).
+      dois dialetos (I-1 fechado) —
+      `tests/auth/test_accounts.py::test_email_normalizado_recusa_duplicata_por_caixa_ou_espaco`
+      + `tests/test_migrations.py::test_migracao_aborta_com_duplicatas_de_email`.
+- [ ] `/cadastro` responde 429 na rajada (I-2 fechado) —
+      `tests/web/test_cadastro.py::test_cadastro_limitado_por_janela`.
 - [ ] Convidar e-mail registrado devolve resposta idêntica; conflito só no log
-      (I-3 fechado).
-- [ ] Toda conta nasce `is_verified=False` sem quebrar login/rotas (I-4 fechado).
-- [ ] E-mail/CPF/CNPJ redigidos antes do LLM e no histórico (I-5 fechado).
-- [ ] `Convite.email` purgado em expirado/usado (I-10 fechado).
+      (I-3 fechado) —
+      `tests/web/test_onboarding.py::test_convidar_email_registrado_responde_como_novo_e_nao_aceita_decoy`.
+- [ ] Toda conta nasce `is_verified=False` sem quebrar login/rotas (I-4 fechado) —
+      `tests/auth/test_accounts.py::test_conta_nasce_is_verified_false`.
+- [ ] E-mail/CPF/CNPJ redigidos antes do LLM e no histórico (I-5 fechado) —
+      `tests/copilot/test_service.py::test_email_cpf_e_cnpj_sao_redigidos_antes_do_llm`
+      + `tests/privacy/test_redacao.py::test_cpf_nao_e_capturado_como_telefone`.
+- [ ] `Convite.email` purgado em expirado/usado (I-10 fechado) —
+      `tests/audit/test_retencao.py::test_purga_zera_email_de_convites_expirados_e_usados`.
 - [ ] `retention_days <= 0`: purga recusada + erro logado + CheckConstraint +
-      validação no repositório (I-11 fechado).
+      validação no repositório (I-11 fechado) —
+      `tests/audit/test_retencao.py::test_retention_days_zero_recusa_purga_e_loga_erro`
+      + `tests/test_repositories.py::test_insert_empresa_retention_days_zero_e_recusado`.
 - [ ] Marcador `Fontes:` de dado importado não interpretado; fontes persistidas
-      batem com as tools do turno (I-6 fechado).
+      batem com as tools do turno (I-6 fechado) —
+      `tests/agents/test_specialists.py::test_toolmessage_de_dado_importado_nao_carrega_marcador_de_estrutura`
+      +
+      `tests/copilot/test_service.py::test_fontes_injetadas_no_meio_do_corpo_nao_sao_persistidas`.
 - [ ] `conversation` com constraint única, upgrade/downgrade provados, corrida
-      tolerada (I-9 fechado).
-- [ ] `llm_timeout_s`/`llm_max_retries` aplicados ao `ChatOpenAI` (I-12 fechado).
+      tolerada (I-9 fechado) —
+      `tests/test_migrations.py::test_migracao_aborta_com_conversas_duplicadas` +
+      `tests/copilot/test_service.py::test_dois_turnos_gravam_na_mesma_conversa`.
+- [ ] `llm_timeout_s`/`llm_max_retries` aplicados ao `ChatOpenAI` (I-12 fechado) —
+      `tests/test_llm.py::test_timeout_e_retries_chegam_ao_chat_openai`.
 - [ ] Config fail-closed: segredo dev barrado com host externo independente de
-      `AMBIENTE`; sqlite barrado em prod; segredos `SecretStr` (I-13 fechado).
-- [ ] Gate do repo verde nos dois dialetos: `black --check`, `ruff check`,
-      `pytest` (cobertura ≥ 80%).
+      `AMBIENTE`; sqlite barrado em prod; segredos `SecretStr` (I-13 fechado) —
+      `tests/test_config.py::test_prod_rejeita_segredo_de_dev` +
+      `test_prod_rejeita_segredo_curto` +
+      `test_host_externo_com_segredo_dev_nao_sobe_independente_do_ambiente` +
+      `test_prod_recusa_database_url_sqlite` +
+      `test_repr_nao_exponha_segredo_nem_api_key`.
+- [ ] ACEITA ponta a ponta: turno seguro encadeia redação, quota, conversa única,
+      fontes, metering e auditoria; quota da empresa B bloqueia ANTES do modelo
+      sem afetar a empresa A — `tests/acceptance/test_seguranca_sweep.py`
+      (`test_turno_seguro_encadeia_redacao_quota_conversa_fontes_uso_e_auditoria`,
+      `test_quota_da_empresa_b_bloqueia_antes_do_modelo_sem_afetar_empresa_a`).
+- [x] Gate verde no SQLite local via WSL2: `black --check`, `ruff check`,
+      `pytest` (693 passed, 3 skipped, cobertura 99,08% ≥ 80%).
+- [x] Gate verde no Postgres (matriz de dialetos do CI no PR) — job
+      "pytest (Postgres, matriz de dialetos)" SUCCESS no PR #87.
