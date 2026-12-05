@@ -64,11 +64,9 @@
    linkado ao repo `Andreson1010/gestlog`; escopo `project,read:project`
    concedido no `gh` do host. Board Sync estendido (commit `1853388`): issues
    criadas na ORDEM do Execution Plan (topo do Backlog = fila) + links
-   `Blocked by` derivados do DAG do `tasks.md`. Treino do usuário: cartão
-   "TREINO" criado no quadro para praticar arrastar (apagar depois).
-   **Setup one-time que só a UI faz** (pedir ao usuário): no quadro → Settings
-   → Workflows → "Item closed" → setar status `Feito` (é o que move o cartão
-   no squash-merge do `Fixes #N`).
+   `Blocked by` derivados do DAG do `tasks.md`. **Setup COMPLETO** (usuário
+   confirmou em 2026-12-05): workflow "Item closed" → `Feito` ativado na UI e
+   cartão de treino apagado; quadro vazio e operacional.
 0. **Feito nesta sessão (2026-12-05)**: (i) artefatos do `ship-feature/SKILL.md`
    limpos (restou o baseline de segurança da L-068); LESSONS.md + SKILL.md em
    `9de57fe`; (ii) **4 branches locais antigas apagadas** (todas squash-mergadas,
