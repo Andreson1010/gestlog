@@ -80,6 +80,21 @@ Store output as `STATE.self_review_report`. Run the **Persistence Gate** (expect
 
 ---
 
+### Board Sync — issues no GitHub Projects (após Checkpoint 2)
+
+**Condition:** Runs once, right after the spec is approved (Checkpoint 2) and before Phase 4.
+
+Per AD-016 every task ships as one PR, so every task gets one issue: the `gestlog` GitHub Projects board (`owner: Andreson1010`) is the management view over them (ADR `docs/adr/board-github-projects-kanban.md`).
+
+**What the orchestrator does (via `gh` CLI or GitHub MCP `projects` toolset):**
+1. From the approved `tasks.md`, create one issue per task: title `T<n>: <slug da task>`, body with the task's acceptance criteria, label = `feat/<slug>` do épico.
+2. Add each issue to the `gestlog` project with Status `Pronto`.
+3. Record the `task → issue#` map in the STATE accumulator and use it in every PR body (`Fixes #<número>`, per `ship-feature` step 4).
+
+**Rules:** the board is a VIEW — `tasks.md` stays the source of truth; an issue only leaves `Pronto` when the task's branch is created and only reaches `Feito` via the PR merge that closes it (`Fixes #N` + workflow "Item closed → Done"). Escalate to the user if `gh` lacks the `project,read:project` scope.
+
+---
+
 ### Failure Routing Table (Updated)
 
 | Failure source | Failure type | Route to |

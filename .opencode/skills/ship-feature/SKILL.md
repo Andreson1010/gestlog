@@ -71,6 +71,8 @@ If anything fails, fix it before proceeding. Do not open a PR with a red test su
 
 ## 4. Open PR
 
+The task must have a board issue (created by `feature-factory` from `tasks.md`). Reference it in the PR body with `Fixes #<número>` — the merge closes the issue and the GitHub Projects card moves to Done. If the task has no issue, create it first (`gh issue create --label <feature-slug>`) and add it to the `gestlog` project board.
+
 ```bash
 git push -u origin feat/<short-name>
 
@@ -92,6 +94,8 @@ gh pr create \
 - [ ] Segurança checada (entrada validada, queries parametrizadas, escopo por usuário/tenant, sem segredos/logs sensíveis)
 - [ ] Lint ok
 - [ ] Formatação ok
+
+Fixes #<número da issue da task>
 EOF
 )"
 ```
