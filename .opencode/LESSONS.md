@@ -2,6 +2,9 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+# L-068 · 2026-12-04 · diretrizes de segurança embutidas no ciclo de código e auditoria
+Gatilho/Erro: aplicar regras de segurança apenas no fim ou de forma solta deixa passar validação frouxa na entrada, SQL concatenado, IDOR/BOLA por falta de filtro de posse/tenant, segredos em cliente/logs e "falso verde" em revisão sem prova concreta. Regra: validar entrada no servidor antes (`model_validate + extra="forbid"` quando aplicável), parametrizar consultas no driver (`%s/$1`) e manter lista fixa para ordenação/colunas; filtrar leitura, atualização e exclusão por identidade autenticada e `tenant` (nunca confiar em IDs/dono enviados pelo cliente); em revisão/auditoria, consultar o guia completo em `docs/`e exigir evidência real (arquivo, linha, reprodução mínima, casos positivo e negativo e separação entre código e infraestrutura). Evidência: guia de segurança salvo em `docs/`´como referência sob demanda e diretrizes incorporadas ao fluxo do agente sem inflar o `/START`.
+
 ## L-067 · 2026-12-04 · main divergida com commit contido na base
 Gatilho/Erro: `git pull` em main conflitou (main local tinha `2f3550e` nunca pushado, já contido na integração mergeada) e `git reset --hard` é DENY na allowlist do revisor (L-043). Regra: conteúdo contido ≠ reescrever — alinhar com `git merge -X theirs origin/main` e conferir árvore por `git diff origin/main HEAD` vazio; não pushar o merge local. Evidência: `0b4bfa3` local, árvore idêntica ao `origin/main` (`2271de9`), release segue via tag.
 

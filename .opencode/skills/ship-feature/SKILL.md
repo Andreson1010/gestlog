@@ -37,6 +37,7 @@ Follow the `build-with-tests` skill:
 - `from __future__ import annotations` on line 1 of every `.py` file.
 - `pathlib.Path` for paths, `logger = logging.getLogger(__name__)` instead of `print()`.
 - No comments outside docstrings unless the project allows them.
+- **Security baseline:** validate inputs on the server before use (rejecting unexpected fields/invalid formats), use parameterized queries + allowlists for dynamic columns/order, enforce authenticated user and `tenant` ownership on read/update/delete (never trusting client-supplied owner/tenant IDs), keep secrets out of client code/logs/errors, and consult the security guide in `docs/` when changing auth, data access, external calls, or rendering.
 - Write tests alongside the code, not after.
 
 Commit with the project's conventional commit format:
@@ -60,7 +61,7 @@ uv run black src/ tests/ alembic/
 
 - All tests pass.
 - Coverage stays at or above the project's threshold — write more tests if it drops, don't weaken assertions.
-- New code has: happy path, empty/edge case, and failure-path tests.
+- New code has: happy path, empty/edge case, and failure-path tests (including unauthorized/invalid input cases when touching boundaries or access control).
 - External services (LLM, HTTP, DB, vector store) are mocked — no test touches the network.
 - Every boundary/empty-result path has a test.
 
@@ -88,7 +89,7 @@ gh pr create \
 ## Checklist
 - [ ] Testes passam
 - [ ] Cobertura no alvo do projeto
-- [ ] Sem credenciais/segredos no diff
+- [ ] Segurança checada (entrada validada, queries parametrizadas, escopo por usuário/tenant, sem segredos/logs sensíveis)
 - [ ] Lint ok
 - [ ] Formatação ok
 EOF
