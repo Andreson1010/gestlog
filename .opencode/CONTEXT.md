@@ -1,7 +1,7 @@
 # Contexto da Sessão — release v0.5.0 do épico seguranca-sweep (epic closed)
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-04.
-> Branch: `main` · HEAD: `d76da55` · working copy limpa exceto 1 `??`.
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-05.
+> Branch: `main` · HEAD: `9de57fe` · working copy: 1 `M` (CONTEXT.md) + 1 `??`.
 
 ## Estado atual
 
@@ -12,9 +12,10 @@
   - D1–D7: #78/#79/#80 · T1–T6: #81–#86 · ACEITA: #87 · release: #88 — todos CI 2/2 verde.
   - Todas as Success Criteria de `docs/specs/features/seguranca-sweep/spec.md` `[x]`.
   - Tag **`v0.5.0`** pushada em `2271de9`.
-- **Main local** (`0b4bfa3` merge de sincronização + `d76da55` memória) pushada:
-  `origin/main` = `d76da55`. O `2f3550e` nunca pushado em main foi absorvido por
-  `git merge -X theirs` (árvores verificadas idênticas; ver L-067).
+- **Main local = origin/main = `9de57fe`** (`0b4bfa3` merge + `d76da55` memória +
+  `3b5d562` handoff + `9de57fe` L-068/ship-feature — tudo pushado). O `2f3550e`
+  nunca pushado em main foi absorvido por `git merge -X theirs` (árvores
+  idênticas; ver L-067).
 - Gates: suite 693 passed, 3 skipped, 99,08% (local WSL2 + Postgres no CI, PR #87/#88).
 - Migrações em `main`: `5f1c4d61cc86` → … → `f4d5e6f7a8b9` (4, encadeadas).
 
@@ -53,18 +54,33 @@
 
 ## Próximos passos / bloqueios
 
-1. **Decisões do usuário (pendentes)**: (a) `bash "*": "ask"` → `deny` no
-   `opencode.json` (risco L-040, achado Minor do review #87); (b) instalar as
-   16 skills restantes de `intense-visions/harness-engineering`; (c) limpar
-   branches locais antigas (`feat/d2d4-texto-carimbo-feedback`, `feat/f1-fase1`,
-   `feat/f1-fase2`, `feat/seguranca-sweep`).
-2. Roadmap pós-v0.5.0: ver `docs/specs/project/{ROADMAP,STATE}.md` (não tocados
-   nesta sessão — próximo épico a definir com o usuário).
+0. **Feito nesta sessão (2026-12-05)**: artefatos de conversão do
+   `ship-feature/SKILL.md` limpos (restou só o baseline de segurança da L-068);
+   LESSONS.md (L-068) + SKILL.md commitados em `9de57fe` e pushados
+   (junto com o handoff `3b5d562`).
+1. **Decisões do usuário**: (a) `bash "*": "ask"` → `deny` no `opencode.json`
+   (risco L-040, achado Minor do review #87) — PENDENTE; (b) skills de
+   `intense-visions/harness-engineering` — **FECHADA: não instalar** (análise
+   2026-12-05: plataforma genérica que duplica o pipeline próprio do gestlog;
+   skills amarradas ao CLI npm/MCP/estado `.harness/` virariam skills mortas);
+   (c) limpar branches locais antigas (`feat/d2d4-texto-carimbo-feedback`,
+   `feat/f1-fase1`, `feat/f1-fase2`, `feat/seguranca-sweep`) — PENDENTE.
+2. **Base acordada do próximo épico (2026-12-05)**: dois gates novos, nativos
+   da feature-factory (sem instalar nada do harness):
+   - **Gate de spec** no `spec-writer`: cada Success Criterion precisa ser
+     mensurável/testável (estado observável + caminho de teste + caso negativo)
+     antes do `spec.md` ser aprovado (ideia: `acceptance-eval`).
+   - **Subagente `outcome-verifier`**: entre `test-verifier` e o self-review;
+     lê `spec.md` + diff e julga satisfação da INTENÇÃO da spec; autoridade de
+     bloqueio permanece no checkpoint humano (ideia: `outcome-eval`).
+3. Roadmap pós-v0.5.0: ver `docs/specs/project/{ROADMAP,STATE}.md` (não tocados
+   nesta sessão — próximo épico a definir com o usuário; item 2 acima é a base).
 
 ## WIP local (não commitado)
 
+- `M .opencode/CONTEXT.md`: este handoff, atualizado pela sessão.
 - `??`: `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` (convertido do
-  PDF nesta sessão; não rastreado de propósito, decisão do autor). Nada mais.
+  PDF; não rastreado de propósito, decisão do autor).
 - `.agents/skills/`, `skills-lock.json`, `.playwright-mcp/`: ignorados pelo git.
 
 ## Artefatos do graphify
