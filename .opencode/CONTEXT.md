@@ -54,6 +54,16 @@
 
 ## Próximos passos / bloqueios
 
+-1. **GitHub Projects (board kanban)**: decisão 2026-12-05 — adotado GitHub
+   Projects (Jira via Atlassian MCP descartado; ver ADR
+   `docs/adr/board-github-projects-kanban.md`, commit `9726788`). Skills
+   `feature-factory` (Board Sync após Checkpoint 2) e `ship-feature` (PR com
+   `Fixes #N`) integradas. **BLOQUEIO ATIVO**: token do `gh` sem escopo
+   `project,read:project` — usuário precisa rodar no próprio terminal
+   `gh auth refresh -s project,read:project -h github.com` e autorizar no
+   navegador (tentou-se via shell 2x, timeout). Depois: criar quadro `gestlog`,
+   colunas Backlog/Pronto/Em progresso/Em review/Feito + workflow "Item closed
+   → Done" (setup one-time na UI do Projects).
 0. **Feito nesta sessão (2026-12-05)**: (i) artefatos do `ship-feature/SKILL.md`
    limpos (restou o baseline de segurança da L-068); LESSONS.md + SKILL.md em
    `9de57fe`; (ii) **4 branches locais antigas apagadas** (todas squash-mergadas,
