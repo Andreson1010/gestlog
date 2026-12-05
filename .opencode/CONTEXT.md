@@ -1,4 +1,4 @@
-# Contexto da Sessão — release v0.5.0 do épico seguranca-sweep (epic closed)
+# Contexto da Sessão — definição do próximo épico F2 (HITL) pós-v0.5.0
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-05.
 > Branch: `main` · HEAD: `9de57fe` · working copy: 1 `M` (CONTEXT.md) + 1 `??`.
@@ -54,27 +54,34 @@
 
 ## Próximos passos / bloqueios
 
-0. **Feito nesta sessão (2026-12-05)**: artefatos de conversão do
-   `ship-feature/SKILL.md` limpos (restou só o baseline de segurança da L-068);
-   LESSONS.md (L-068) + SKILL.md commitados em `9de57fe` e pushados
-   (junto com o handoff `3b5d562`).
-1. **Decisões do usuário**: (a) `bash "*": "ask"` → `deny` no `opencode.json`
-   (risco L-040, achado Minor do review #87) — PENDENTE; (b) skills de
-   `intense-visions/harness-engineering` — **FECHADA: não instalar** (análise
-   2026-12-05: plataforma genérica que duplica o pipeline próprio do gestlog;
-   skills amarradas ao CLI npm/MCP/estado `.harness/` virariam skills mortas);
-   (c) limpar branches locais antigas (`feat/d2d4-texto-carimbo-feedback`,
-   `feat/f1-fase1`, `feat/f1-fase2`, `feat/seguranca-sweep`) — PENDENTE.
-2. **Base acordada do próximo épico (2026-12-05)**: dois gates novos, nativos
-   da feature-factory (sem instalar nada do harness):
-   - **Gate de spec** no `spec-writer`: cada Success Criterion precisa ser
-     mensurável/testável (estado observável + caminho de teste + caso negativo)
-     antes do `spec.md` ser aprovado (ideia: `acceptance-eval`).
-   - **Subagente `outcome-verifier`**: entre `test-verifier` e o self-review;
-     lê `spec.md` + diff e julga satisfação da INTENÇÃO da spec; autoridade de
-     bloqueio permanece no checkpoint humano (ideia: `outcome-eval`).
-3. Roadmap pós-v0.5.0: ver `docs/specs/project/{ROADMAP,STATE}.md` (não tocados
-   nesta sessão — próximo épico a definir com o usuário; item 2 acima é a base).
+0. **Feito nesta sessão (2026-12-05)**: (i) artefatos do `ship-feature/SKILL.md`
+   limpos (restou o baseline de segurança da L-068); LESSONS.md + SKILL.md em
+   `9de57fe`; (ii) **4 branches locais antigas apagadas** (todas squash-mergadas,
+   conteúdo em `main` via #79/#87/release v0.1.0 — `-D` por causa do squash);
+   (iii) decisão (b) fechada: **NÃO instalar** skills de
+   `harness-engineering` (plataforma genérica duplica o pipeline próprio;
+   skills amarradas ao CLI/MCP `.harness/` seriam mortas).
+1. **PRÓXIMO ÉPICO DEFINIDO (2026-12-05): F2 — HITL escrita com aprovação**
+   (roadmap M2; AD-002/AD-010), com gates e dívidas EMBUTIDOS no arranque:
+   - Tasks 0/1 do épico: **gate de spec no `spec-writer`** (Success Criterion
+     mensurável/testável antes de aprovar `spec.md`) e **subagente
+     `outcome-verifier`** (entre `test-verifier` e self-review; julga a INTENÇÃO
+     da spec; bloqueio humano).
+   - Quitar no arranque: `UniqueConstraint(empresa_id, user_id)` em
+     `conversation`; `get_sync_session` → `web/deps.py`; remover mock `TOOLS`
+     do REPL.
+   - Escopo de produto: tools de escrita/ação do Deferred Ideas (`gerenciar_-
+     inventario`, `organizar_envio`, `processar_devolucoes`,
+     `tratar_conformidade`, envio externo de `enviar_resposta_logistica`...),
+     listagem de cadastros incompletos, sugestão de valores, fluxo
+     aprovar → aplicar com auditoria.
+   - **Pendência antes do spec**: catalogar/definir as tools com o USUÁRIO
+     (mesmo padrão da AD-010 na F1).
+   - Branch de integração: `feat/f2-hitl` (padrão AD-016).
+2. **Decisões do usuário ainda pendentes**: (a) `bash "*": "ask"` → `deny` no
+   `opencode.json` (risco L-040, achado Minor do review #87).
+3. Branches REMOTAS antigas (mesmas 4 + `origin/feat/ui-beautifului` se existir)
+   ainda não apagadas — decidir se poda também.
 
 ## WIP local (não commitado)
 
