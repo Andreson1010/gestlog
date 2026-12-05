@@ -18,6 +18,10 @@ de API; (c) F4 alertas. Independente da escolha, acordado: gate de spec no
 `outcome-verifier` (julgamento de intenção da spec, bloqueio humano) + quitação
 das dívidas `UniqueConstraint(empresa_id, user_id)` em `conversation`,
 `get_sync_session` → `web/deps.py` e remoção do mock `TOOLS` do REPL.
+**Sequência de épicos acordada (2026-12-05):** F2b (tools de escrita HITL,
+AD-010) → F2c (envio externo de `enviar_resposta_logistica`) → F3 (conectores
+de API) → F4 (alertas proativos). Board GitHub Projects (Project #4) em
+operação com Board Sync (issues na ordem do plano + links `Blocked by`).
 Histórico do épico em `.opencode/CONTEXT.md`.
 
 ---

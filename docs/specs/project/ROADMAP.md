@@ -44,25 +44,52 @@ CSV/planilha; 4 domínios respondendo; PII redigida antes do LLM; KPIs coletados
 
 ---
 
-## M2 — HITL: escrita com aprovação
+## M2 — HITL: escrita com aprovação **[ENTREGUE — v0.3.0]**
 
 **Goal:** o copiloto deixa de ser só read-only e passa a **corrigir/completar
 cadastros incompletos** (e documentos) com aprovação humana.
 **Target:** toda escrita passa por aprovação; trilha de auditoria por ação.
+**Status:** Done (épico F2, release `f0f6ddd`, PR #61): `ItemCorrecao`, fila
+`/correcoes`, `CorrectionService`, auditoria, retenção. Fora de escopo do F2
+(spec): demais tools de ação do AD-010, envio externo, documentos,
+integrações de API, alertas.
 
 ### Features
 
-**Cadastros incompletos** - PLANNED
+**Cadastros incompletos** - DONE
 
 - Listar registros com campos faltantes por tenant
 - Sugerir valores de preenchimento
 - Aprovar → aplicar correção (HITL); registrar quem aprovou
 
-**Fluxo de aprovação** - PLANNED
+**Fluxo de aprovação** - DONE
 
 - Fila de recomendações acionáveis
 - Aprovar/rejeitar com justificativa
 - Auditoria completa das escritas
+
+---
+
+## F2b — Tools de escrita HITL (AD-010) — PRÓXIMO ÉPICO
+
+**Goal:** o copiloto passa a disparar as demais tools de ação do inventário
+AD-010 (estoque, transporte, fornecedores), sempre com aprovação humana
+registrada, reusando a infra HITL da F2 (fila, `exigir_papel`, auditoria,
+materialização).
+**Target:** toda ação dos especialistas vira sugestão aprovável; escrita só
+após decisão humana com trilha.
+**Plan:** na integração `feat/f2b-tools-escrita`, com arranque embutido
+(gate de spec no `spec-writer` + subagente `outcome-verifier` + dívidas
+técnico `UniqueConstraint(empresa_id, user_id)`, `get_sync_session`,
+mock `TOOLS` do REPL).
+**Catálogo final de tools: a validar com o usuário antes do spec (AD-010).**
+
+---
+
+## F2c — Envio externo de resposta (AD-010)
+
+**Goal:** o `enviar_resposta_logistica` ganha modo externo (e-mail/API),
+decidido por humano, com o mesmo padrão de aprovação e auditoria da F2b.
 
 ---
 
