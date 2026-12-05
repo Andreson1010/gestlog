@@ -62,9 +62,13 @@
    GraphQL: **Project #4 "gestlog"** — https://github.com/users/Andreson1010/projects/4
    — Status com colunas `Backlog | Pronto | Em progresso | Em review | Feito`,
    linkado ao repo `Andreson1010/gestlog`; escopo `project,read:project`
-   concedido no `gh` do host. **Setup one-time que só a UI faz** (pedir ao
-   usuário): no quadro → Settings → Workflows → "Item closed" → setar status
-   `Feito` (é o que move o cartão no squash-merge do `Fixes #N`).
+   concedido no `gh` do host. Board Sync estendido (commit `1853388`): issues
+   criadas na ORDEM do Execution Plan (topo do Backlog = fila) + links
+   `Blocked by` derivados do DAG do `tasks.md`. Treino do usuário: cartão
+   "TREINO" criado no quadro para praticar arrastar (apagar depois).
+   **Setup one-time que só a UI faz** (pedir ao usuário): no quadro → Settings
+   → Workflows → "Item closed" → setar status `Feito` (é o que move o cartão
+   no squash-merge do `Fixes #N`).
 0. **Feito nesta sessão (2026-12-05)**: (i) artefatos do `ship-feature/SKILL.md`
    limpos (restou o baseline de segurança da L-068); LESSONS.md + SKILL.md em
    `9de57fe`; (ii) **4 branches locais antigas apagadas** (todas squash-mergadas,
