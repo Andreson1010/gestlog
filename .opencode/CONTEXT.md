@@ -61,23 +61,22 @@
    (iii) decisão (b) fechada: **NÃO instalar** skills de
    `harness-engineering` (plataforma genérica duplica o pipeline próprio;
    skills amarradas ao CLI/MCP `.harness/` seriam mortas).
-1. **PRÓXIMO ÉPICO DEFINIDO (2026-12-05): F2 — HITL escrita com aprovação**
-   (roadmap M2; AD-002/AD-010), com gates e dívidas EMBUTIDOS no arranque:
-   - Tasks 0/1 do épico: **gate de spec no `spec-writer`** (Success Criterion
-     mensurável/testável antes de aprovar `spec.md`) e **subagente
-     `outcome-verifier`** (entre `test-verifier` e self-review; julga a INTENÇÃO
-     da spec; bloqueio humano).
-   - Quitar no arranque: `UniqueConstraint(empresa_id, user_id)` em
-     `conversation`; `get_sync_session` → `web/deps.py`; remover mock `TOOLS`
-     do REPL.
-   - Escopo de produto: tools de escrita/ação do Deferred Ideas (`gerenciar_-
-     inventario`, `organizar_envio`, `processar_devolucoes`,
-     `tratar_conformidade`, envio externo de `enviar_resposta_logistica`...),
-     listagem de cadastros incompletos, sugestão de valores, fluxo
-     aprovar → aplicar com auditoria.
-   - **Pendência antes do spec**: catalogar/definir as tools com o USUÁRIO
-     (mesmo padrão da AD-010 na F1).
-   - Branch de integração: `feat/f2-hitl` (padrão AD-016).
+1. **CORREÇÃO (2026-12-05): a F2 (HITL escrita com aprovação) JÁ FOI
+   ENTREGUE** — release `f0f6ddd` (v0.3.0, PR #61, ~2026-09-27), T1–T12 ✅ em
+   `docs/specs/features/f2-hitl/tasks.md`. Entregue: listagem de cadastros
+   incompletos, sugestão explicada, aprovar/rejeitar com `PAPEIS_APROVADORES`,
+   escrita materializada com auditoria, retenção — `src/gestlog/correcoes/`,
+   `web/correcoes.py`, modelo `ItemCorrecao`, aceitação
+   `tests/acceptance/test_f2_hitl_{decisao,trilha}.py`. A definição de épico
+   feita hoje neste arquivo estava baseada em ROADMAP/STATE obsoletos.
+   **O que FICOU FORA da F2 (Out of Scope do spec) e vira candidato a épico:**
+   (a) demais tools de escrita/ação do AD-010 (estoque/transporte/fornecedores)
+   — "incrementos seguintes"; (b) envio externo de `enviar_resposta_logistica`;
+   (c) correção de documentos (regras indefinidas); (d) F3 conectores de API;
+   (e) F4 alertas proativos.
+   **PRÓXIMO ÉPICO: A RE-DEFINIR com o usuário** — os gates (spec + outcome)
+   e as 3 dívidas técnicas continuam acordados como arranque, em QUALQUER
+   épico escolhido.
 2. **Decisões do usuário ainda pendentes**: (a) `bash "*": "ask"` → `deny` no
    `opencode.json` (risco L-040, achado Minor do review #87).
 3. Branches REMOTAS antigas (mesmas 4 + `origin/feat/ui-beautifului` se existir)

@@ -1,17 +1,24 @@
 # State
 
-**Last Updated:** 2026-12-05
-**Current Work:** F1 (MVP, `v0.1.0`), UI overhaul (`v0.2.0`) e épico
-**seguranca-sweep fechado e released (`v0.5.0`)** (D1–D7, T1–T6, ACEITA, release
-via PRs #78–#88; migrações `5f1c4d61cc86` → `f4d5e6f7a8b9`; suite 693 passed,
-99,08%). **Próximo épico definido em 2026-12-05: F2 — HITL escrita com
-aprovação** (AD-002/AD-010; roadmap M2), na integração `feat/f2-hitl`, com
-arranque embutido: gate de spec no `spec-writer` (Success Criterion
-mensurável/testável) + subagente `outcome-verifier` (julgamento de intenção da
-spec, bloqueio humano) + quitação das dívidas `UniqueConstraint(empresa_id,
-user_id)` em `conversation`, `get_sync_session` → `web/deps.py` e remoção do
-mock `TOOLS` do REPL. Pendência antes do spec: catalogar as tools de escrita
-com o usuário (padrão AD-010). Histórico do épico em `.opencode/CONTEXT.md`.
+**Last Updated:** 2026-12-05 (correção)
+**Current Work:** F1 (MVP, `v0.1.0`), UI overhaul (`v0.2.0`), **F2 HITL correções
+de cadastro (`v0.3.0`, PR #61)**, relatórios (`v0.4.0`) e épico
+**seguranca-sweep fechado e released (`v0.5.0`)** (PRs #78–#88; suite 693
+passed, 99,08%). **CORREÇÃO (2026-12-05):** registro anterior afirmava que a
+F2 era o "próximo épico" — informação obsoleta herdados de ROADMAP/STATE
+desatualizados; a F2 (correções HITL: `ItemCorrecao`, fila em `/correcoes`,
+`CorrectionService`, testes de aceitação `tests/acceptance/test_f2_hitl_*.py`)
+já está entregue e a tag `v0.3.0` publicada. **Próximo épico: A RE-DEFINIR**
+com o usuário; candidatos: (a) incremento das demais tools de escrita/ação do
+inventário AD-010 (`gerenciar_inventario`, `organizar_envio`,
+`processar_devolucoes`, `tratar_conformidade`, envio externo de
+`enviar_resposta_logistica`) reusando a infra HITL existente; (b) F3 conectores
+de API; (c) F4 alertas. Independente da escolha, acordado: gate de spec no
+`spec-writer` (Success Criterion mensurável/testável) + subagente
+`outcome-verifier` (julgamento de intenção da spec, bloqueio humano) + quitação
+das dívidas `UniqueConstraint(empresa_id, user_id)` em `conversation`,
+`get_sync_session` → `web/deps.py` e remoção do mock `TOOLS` do REPL.
+Histórico do épico em `.opencode/CONTEXT.md`.
 
 ---
 
