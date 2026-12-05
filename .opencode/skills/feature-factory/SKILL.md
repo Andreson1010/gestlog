@@ -87,9 +87,10 @@ Store output as `STATE.self_review_report`. Run the **Persistence Gate** (expect
 Per AD-016 every task ships as one PR, so every task gets one issue: the `gestlog` GitHub Projects board (`owner: Andreson1010`) is the management view over them (ADR `docs/adr/board-github-projects-kanban.md`).
 
 **What the orchestrator does (via `gh` CLI or GitHub MCP `projects` toolset):**
-1. From the approved `tasks.md`, create one issue per task: title `T<n>: <slug da task>`, body with the task's acceptance criteria, label = `feat/<slug>` do épico.
+1. From the approved `tasks.md`, create one issue per task **in Execution Plan order** (top of the `Backlog` column = first task of the plan): title `T<n>: <slug da task>`, body with the task's acceptance criteria, label = `feat/<slug>` do épico.
 2. Add each issue to the `gestlog` project with Status `Pronto`.
-3. Record the `task → issue#` map in the STATE accumulator and use it in every PR body (`Fixes #<número>`, per `ship-feature` step 4).
+3. Translate the Execution Plan's dependency edges into **`Blocked by` links** on the issues (issue dependencies): `T7 → T3` becomes "T7 blocked by T3". The DAG stays in `tasks.md` (source of truth); the links make it queryable on the board ("what blocks T7?").
+4. Record the `task → issue#` map in the STATE accumulator and use it in every PR body (`Fixes #<número>`, per `ship-feature` step 4).
 
 **Rules:** the board is a VIEW — `tasks.md` stays the source of truth; an issue only leaves `Pronto` when the task's branch is created and only reaches `Feito` via the PR merge that closes it (`Fixes #N` + workflow "Item closed → Done"). Escalate to the user if `gh` lacks the `project,read:project` scope.
 
