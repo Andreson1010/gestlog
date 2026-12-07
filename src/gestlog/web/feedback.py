@@ -17,7 +17,7 @@ from gestlog.repositories.conversations import (
     FeedbackRepository,
     RecommendationRepository,
 )
-from gestlog.web.ingestion_ui import get_sync_session
+from gestlog.web.deps import get_sync_session
 from gestlog.web.schemas import DecisaoFeedback
 
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))

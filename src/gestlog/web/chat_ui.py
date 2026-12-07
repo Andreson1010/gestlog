@@ -19,7 +19,7 @@ from gestlog.auth import (
 from gestlog.copilot import carregar_historico, texto_principal
 from gestlog.correcoes import PAPEIS_APROVADORES
 from gestlog.db.models import Empresa, Membership, User
-from gestlog.web.ingestion_ui import get_sync_session
+from gestlog.web.deps import get_sync_session
 
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 

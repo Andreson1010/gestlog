@@ -29,7 +29,7 @@ from gestlog.repositories.catalog import (
 )
 from gestlog.repositories.correcoes import CorrectionRepository
 from gestlog.repositories.users import UserRepository
-from gestlog.web.ingestion_ui import get_sync_session
+from gestlog.web.deps import get_sync_session
 from gestlog.web.periodo import fim_do_dia, inicio_do_dia
 from gestlog.web.schemas import DecisaoCorrecao
 

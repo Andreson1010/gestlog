@@ -22,7 +22,7 @@ from gestlog.repositories.relatorios import (
     ResumoTransporte,
 )
 from gestlog.web.csv_relatorios import gerar_csv, nome_arquivo
-from gestlog.web.ingestion_ui import get_sync_session
+from gestlog.web.deps import get_sync_session
 from gestlog.web.periodo import fim_do_dia, inicio_do_dia
 
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))

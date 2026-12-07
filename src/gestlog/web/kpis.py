@@ -15,7 +15,7 @@ from gestlog.auth import current_active_user_optional, exigir_papel
 from gestlog.correcoes import PAPEIS_APROVADORES
 from gestlog.db.models import Membership, User
 from gestlog.repositories.kpis import KpiRepository
-from gestlog.web.ingestion_ui import get_sync_session
+from gestlog.web.deps import get_sync_session
 from gestlog.web.periodo import fim_do_dia, inicio_do_dia
 
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
