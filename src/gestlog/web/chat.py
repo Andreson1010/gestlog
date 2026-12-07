@@ -18,8 +18,8 @@ from gestlog.config import Settings, get_settings
 from gestlog.copilot import MENSAGEM_ERRO_COPILOTO, CopilotService
 from gestlog.db.models import Empresa, User
 from gestlog.llm import build_chat_model
+from gestlog.web.deps import get_sync_session
 from gestlog.web.feedback import fragmento_feedback
-from gestlog.web.ingestion_ui import get_sync_session
 
 logger = logging.getLogger(__name__)
 

@@ -2,48 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from gestlog.auth import (
     current_active_user_optional,
     get_current_empresa,
     get_current_membership_optional,
 )
-from gestlog.config import get_settings
 from gestlog.correcoes import PAPEIS_APROVADORES
 from gestlog.db.models import Empresa, Membership, User
-from gestlog.db.session import build_engine, build_session_factory
 from gestlog.ingestion import ErroImportacao, historico, importar
+from gestlog.web.deps import get_sync_session
 
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 _TIPOS = ("estoque", "fornecedores", "transporte")
-
-
-@lru_cache(maxsize=1)
-def _get_sync_engine() -> Engine:
-    """Retorna (e memoiza) o engine síncrono usado pelo fluxo de importação."""
-    return build_engine(get_settings())
-
-
-@lru_cache(maxsize=1)
-def _get_sync_factory() -> sessionmaker[Session]:
-    """Retorna (e memoiza) a fábrica de sessões síncronas de importação."""
-    return build_session_factory(_get_sync_engine())
-
-
-def get_sync_session() -> Iterator[Session]:
-    """Fornece uma sessão síncrona por requisição para a importação."""
-    with _get_sync_factory()() as session:
-        yield session
 
 
 def create_ingestion_router() -> APIRouter:
