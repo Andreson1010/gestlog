@@ -18,7 +18,8 @@ como requisito próprio (F2B-27, derivado das notas de planejamento do ROADMAP F
 O objetivo da T1 é, portanto, puramente estrutural: mover `get_sync_session` para um
 módulo novo, `src/gestlog/web/deps.py`, e atualizar os sete consumidores mais o reexport
 de `web/__init__.py` — **sem nenhuma mudança de comportamento**. O ganho para o produto
-é indireto, mas real: as features de escrita da F2b (T2–T3, T13–T15) herdam uma base
+é indireto, mas real: as features de escrita da F2b (captura, execução e UI de
+ação — T9–T15 do `tasks.md`) herdam uma base
 web onde a dependência de sessão é um utilitário compartilhado de camada, e não um
 subproduto do histórico de importação. O desafio arquitetural central é o oposto do
 usual: provar que *nada mudou* — zero regressão, zero teste ajustado, zero API quebrada —
@@ -99,9 +100,9 @@ A contagem idêntica à anterior ao PR é a evidência de que o "Done when" de
 
 * **T2 (Migração de colunas):** adiciona `origem`/`ferramenta`/`parametros` em
   `item_correcao` — base de dados para a trilha de origem do copiloto; não depende de T1.
-* **T3 (UI de origem no histórico):** consome as colunas da T2 nas telas de correções,
-  apoiada na sessão agora importada de `web/deps.py` — a primeira consumidora direta do
-  novo endereçamento, sem acoplamento a `ingestion_ui`.
+* **T14 (fila e histórico web para itens de ação):** consome as colunas da T2 nas
+  telas de correções, apoiada na sessão agora importada de `web/deps.py` — a primeira
+  consumidora direta do novo endereçamento, sem acoplamento a `ingestion_ui`.
 
 ## 5. Validação de Qualidade e Segurança
 

@@ -63,11 +63,11 @@ reexport em `web/__init__.py` (sem reexport de compat sobrando).
 
 **Done when**:
 
-- [ ] `get_sync_session` definida apenas em `web/deps.py`; nenhum import de
-      `ingestion_ui` por ela
-- [ ] Suíte web (`tests/web/`) verde sem alterar comportamento
-- [ ] Gate check passes: `uv run ruff check src/ tests/ alembic/` + `uv run black --check src/ tests/ alembic/`
-- [ ] Test count: nenhum teste removido (suíte web íntegra)
+- [x] `get_sync_session` definida apenas em `web/deps.py`; nenhum import de
+      `ingestion_ui` por ela (PR #108)
+- [x] Suíte web (`tests/web/`) verde sem alterar comportamento (163 passed)
+- [x] Gate check passes: `uv run ruff check src/ tests/ alembic/` + `uv run black --check src/ tests/ alembic/`
+- [x] Test count: nenhum teste removido (suíte web íntegra; full 693 passed)
 
 **Tests**: integration (rotas web existentes) — camada `web` não é parallel-safe
 **Gate**: quick (`uv run pytest tests/web --no-cov -q`) + full antes do PR
