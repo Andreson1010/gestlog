@@ -12,6 +12,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 from alembic import command
+from alembic.config import Config
 from sqlalchemy import Engine, create_engine, inspect, text
 from test_migrations import alembic_config  # noqa: F401 -- fixture compartilhada
 
@@ -63,7 +64,9 @@ def _semear_item_copiloto(engine: Engine) -> None:
         )
 
 
-def _linha_de_origem(engine: Engine, origem: str) -> tuple[str, str | None, str | None]:
+def _linha_de_origem(
+    engine: Engine, origem: str
+) -> tuple[str, str | None, str | dict | None]:
     """Lê ``(origem, ferramenta, parametros)`` da linha semeada da origem dada."""
     with engine.connect() as conn:
         linha = conn.execute(
@@ -82,7 +85,7 @@ def _colunas(engine: Engine) -> set[str]:
 
 
 def test_migracao_colunas_acao_round_trip(
-    alembic_config: tuple[object, str],  # noqa: F811 -- fixture injetada
+    alembic_config: tuple[Config, str],  # noqa: F811 -- fixture injetada
 ) -> None:
     """As três colunas nascem, retroalimentam origem legada e somem no downgrade."""
     cfg, db_url = alembic_config
@@ -108,7 +111,7 @@ def test_migracao_colunas_acao_round_trip(
 
     command.downgrade(cfg, _REV_PAI)
 
-    colunas_depois = _colunas(create_engine(db_url))
+    colunas_depois = _colunas(engine)
     assert "origem" not in colunas_depois
     assert "ferramenta" not in colunas_depois
     assert "parametros" not in colunas_depois
