@@ -392,6 +392,11 @@ class ItemCorrecao(Base):
     valor_sugerido: Mapped[str | None] = mapped_column(String(255), nullable=True)
     justificativa: Mapped[str] = mapped_column(String(2000))
     fonte: Mapped[str] = mapped_column(String(255))
+    origem: Mapped[str] = mapped_column(
+        String(12), default="completude", server_default="completude"
+    )
+    ferramenta: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    parametros: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="pendente")
     motivo_rejeicao: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     decidido_por: Mapped[UUID | None] = mapped_column(
