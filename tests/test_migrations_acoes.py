@@ -9,6 +9,7 @@ round-trip é simétrico no downgrade. 1 asserção por coluna em ``upgrade`` **
 
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 from alembic import command
@@ -79,9 +80,12 @@ def _linha_de_origem(
     return str(linha[0]), linha[1], linha[2]
 
 
-def _colunas(engine: Engine) -> set[str]:
-    """Nomes das colunas de ``item_correcao`` no dialeto em uso."""
-    return {c["name"] for c in inspect(engine).get_columns("item_correcao")}
+def _colunas(engine: Engine) -> dict[str, bool]:
+    """Mapa ``{nome: nullable}`` das colunas de ``item_correcao`` no dialeto."""
+    return {
+        c["name"]: bool(c["nullable"])
+        for c in inspect(engine).get_columns("item_correcao")
+    }
 
 
 def test_migracao_colunas_acao_round_trip(
@@ -99,6 +103,7 @@ def test_migracao_colunas_acao_round_trip(
     assert "origem" in colunas
     assert "ferramenta" in colunas
     assert "parametros" in colunas
+    assert not colunas["origem"]
     origem, ferramenta, parametros = _linha_de_origem(engine, "completude")
     assert origem == "completude"
     assert ferramenta is None
@@ -107,7 +112,9 @@ def test_migracao_colunas_acao_round_trip(
     origem, ferramenta, parametros = _linha_de_origem(engine, "copiloto")
     assert origem == "copiloto"
     assert ferramenta == "gerenciar_inventario"
-    assert "SKU-1" in str(parametros)
+    assert (json.loads(parametros) if isinstance(parametros, str) else parametros) == {
+        "sku": "SKU-1"
+    }
 
     command.downgrade(cfg, _REV_PAI)
 

@@ -94,7 +94,8 @@ modelo), `tests/test_migrations.py` (asserts).
       round-trip provado com semeadura no pai — `tests/test_migrations_acoes.py`)
 - [x] Revisão gerada com `alembic revision` (`78fa1d59498d`, pós-hooks ruff+black);
       índice de dedup avaliado e não criado (decisão 5, docstring do `upgrade()`)
-- [x] Gate check passes: `uv run pytest tests/test_migrations.py --no-cov -q`
+- [x] Gate check passes: `uv run pytest tests/test_migrations.py
+      tests/test_migrations_acoes.py --no-cov -q`
       (17 passed, 1 skipped; full 694 passed, cobertura 99,08%)
 
 **Tests**: integration (SQLite; matriz Postgres no CI)
