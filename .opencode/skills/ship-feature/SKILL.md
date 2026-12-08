@@ -25,6 +25,8 @@ Use the branch naming convention from `AGENTS.md` (e.g. `feat/`, `fix/`, `refact
 
 If currently on `main` with uncommitted work, branch first (`git checkout -b feat/<name>`), then commit — never commit to `main` and branch afterward.
 
+**Board:** ao criar a branch da task, mova a issue correspondente para **`Em progresso`** (transições no `AGENTS.md` — "Regra de fluxo do board"; issue nasce em `Backlog` e só vai a `Pronto` com os 4 critérios preenchidos).
+
 ---
 
 ## 2. Implement
@@ -102,6 +104,8 @@ EOF
 
 Store the PR URL/number — needed for step 5.
 
+**Board:** com o PR aberto, mova a issue para **`Em review`**.
+
 ---
 
 ## 5. MANDATORY code review
@@ -150,6 +154,8 @@ git checkout main
 git pull origin main
 git branch -d feat/<short-name>
 ```
+
+**Board:** o merge fecha a issue (`Fixes #N`) e o workflow "Item closed" a move para **`Feito`** — confirme no board que a transição aconteceu.
 
 ---
 

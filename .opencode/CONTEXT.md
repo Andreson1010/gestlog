@@ -1,7 +1,7 @@
 # Contexto da Sessão — board GitHub Projects + roadmap F2b→F2c→F3→F4 + story da F2b
 
 > Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-05.
-> Branch: `main` · HEAD: `8d5c5a6` · working copy: 2 `??` (ver "WIP local").
+> Branch: `main` · HEAD: `f2e64be` · working copy: 2 `??` (ver "WIP local").
 
 ## Estado atual
 
@@ -20,10 +20,15 @@
 - **Sequência de épicos acordada**: **F2b (tools de escrita HITL, AD-010) →
   F2c (envio externo) → F3 (conectores) → F4 (alertas)** — ROADMAP.md
   atualizado, M2 marcado [ENTREGUE].
-- **F2b em andamento — Checkpoint 1 ABERTO**: codebase-researcher ✅ (relatório
-  completo no histórico do subagente `ses_db79ded4effeXfuKhiivefyAyv`) +
-  story-writer ✅ → **story aguardando aprovação humana** e respostas às 7
-  perguntas em aberto.
+- **F2b em andamento — Checkpoints 1 e 2 FECHADOS (2026-12-07)**: researcher ✅ +
+  story-writer ✅ + **story APROVADA com as 7 decisões** (gravadas em
+  `story.md`) + spec-writer ✅ (**spec.md 28 requisitos / design.md /
+  tasks.md 19 tasks em 5 fases; gate de rastreabilidade PASS**) + **spec
+  APROVADA pelo usuário (Checkpoint 2)**. Semântica por tool aprovada:
+  mutação de dado = gerenciar_inventario/qualidade, organizar_envio,
+  gerenciar_manuseio_especial, processar_devolucoes, regularizar_fornecedor;
+  evento operacional = escalar/coordenar_operacoes, gerenciar_disrupcoes.
+  **Próximo: builders (backend-builder primeiro).**
 
 ## O que foi feito nesta sessão
 
@@ -52,20 +57,30 @@
 - Linters não medem teto de linhas — medir por AST após QUALQUER edição (L-066).
 - `git reset --hard` é DENY (L-043); editar via Read/Edit/Write, nunca cmdlets
   de conteúdo pwsh (L-050); tool call fake tem `{"name","args","id","type"}` (L-054).
-- Board é VISÃO, repo é a fonte de verdade: issue só sai de `Pronto` com branch
-  ativa e chega a `Feito` via merge (`Fixes #N` + workflow "Item closed").
+- **Regra de Fluxo do Board (L-071)**: todo item novo entra em `Backlog`;
+  promoção a `Pronto` só com os 4 critérios do AGENTS.md; ciclo completo
+  branch→`Em progresso`, PR→`Em review`, merge→`Feito` (`Fixes #N` + workflow
+  "Item closed"). Board é visão, repo é a fonte de verdade.
 - Checkbox `[x]` só com código escrito E gate verde (L-044/45).
 
 ## Próximos passos / bloqueios
 
-1. **Checkpoint 1 da F2b (BLOQUEIA o épico)**: usuário aprovar a story
-   (`docs/specs/features/f2b-tools-escrita/story.md`, rascunho) e responder as
-   7 perguntas em aberto — as 3 estruturais: (1) catálogo final de tools (as 9
-   do AD-010 ou subconjunto? face de ação de `tratar_conformidade`?);
-   (2) semântica de materialização das tools operacionais (mudar dado / evento
-   operacional / só trilha); (3) auto-aprovação (quem pediu pode aprovar se
-   admin/gestor, ou exige aprovador distinto?). Depois: spec-writer (com gate
-   de spec acordado) → Checkpoint 2 → builders.
+1. **F2b — execução**: builders sobre a spec aprovada
+   (`docs/specs/features/f2b-tools-escrita/{spec,design,tasks}.md`).
+   Backend-builder primeiro, depois frontend-builder. Fluxo do épico:
+   branch de integração + PR por task (AGENTS.md "Fluxo da feature").
+   - **Board Sync FEITO (2026-12-07)**: issues #89–#107 no Project 4 (T1..T19),
+     ordem do plano (T1 no topo), **T1 em `Feito`** (PR #108 mergeado,
+     self-review ✅ + code review independente APROVADO, issue #89 fechada),
+     **T2–T19 em `Backlog`** (regra L-071 — nunca direto em `Pronto`),
+     41 links `Blocked by` do DAG.
+     Mapa task→issue: T1 #89 · T2 #90 · T3 #91 · T4 #92 · T5 #93 · T6 #94 ·
+     T7 #95 · T8 #96 · T9 #97 · T10 #98 · T11 #99 · T12 #100 · T13 #101 ·
+     T14 #102 · T15 #103 · T16 #104 · T17 #105 · T18 #106 · T19 #107.
+     **`Fixes #N` só fecha issue no PR para `main`** — nos PRs de task
+     (integração), fechar a issue manualmente no merge; `Feito` vem do
+     workflow "Item closed".
+   - Branch de integração: `feat/f2b-tools-escrita` (de `main`).
 - Arranque embutido do épico (acordado): gate de spec no `spec-writer` +
   subagente `outcome-verifier` + dívidas (`get_sync_session` → `web/deps.py`,
   mocks `TOOLS` dos módulos; a constraint de `conversation` já existe em

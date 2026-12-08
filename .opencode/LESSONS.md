@@ -2,6 +2,18 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+# L-073 · 2026-12-08 · anotações de tipo frouxas/imprecisas em teste novo de migração
+Gatilho/Erro: no teste da T2 (F2b) usei `tuple[object, str]` no parâmetro da fixture reusada (o módulo irmão anota `tuple[Config, str]`) e `str | None` para a coluna JSON lida por SQL bruto — na matriz Postgres o psycopg2 desserializa JSON em `dict`, a anotação mentia; além disso o teste criava um segundo `create_engine` pós-downgrade sem necessidade. Regra: anotação de fixture/helper de teste deve ser tão precisa quanto o padrão do módulo de origem e verdadeira para TODOS os dialetos da matriz — SQL bruto (`text()`) não aplica processor de tipo do SQLAlchemy (JSON volta `dict` no Postgres, `str` no SQLite); reusar o engine existente em vez de recriar. Evidência: self-review da T2 corrigiu os achados em `tests/test_migrations_acoes.py`; gate `pytest tests/test_migrations*.py --no-cov` verde (17 passed, 1 skipped).
+
+# L-072 · 2026-12-07 · fixture importada com alias some do registro do pytest
+Gatilho/Erro: reusar a fixture `alembic_config` de `test_migrations.py` em arquivo novo com `from test_migrations import alembic_config as _alembic_config` (para escapar do F811 do parâmetro anotado) — o run combinado quebrou com `fixture 'alembic_config' not found`; o pytest registra fixtures importadas pelo NOME do binding no módulo, não pelo `__name__` da função. Regra: fixture compartilhada importada deve manter o nome canônico; para o F811 de parâmetro anotado que sombreia o import, `# noqa: F811` na linha do parâmetro, nunca alias. Evidência: run `tests/test_migrations*.py` verde após correção (17 passed, 1 skipped; full 694 passed, sessão T2 F2b).
+
+# L-071 · 2026-12-07 · board sync pulou Backlog e Em progresso
+Gatilho/Erro: no Board Sync do épico F2b coloquei as 19 issues direto em `Pronto` (segui o texto antigo do SKILL) e deixei a task em execução sem `Em progresso`/`Em review` — pulei duas fases do kanban. Regra: todo item novo entra em **Backlog**; promoção a `Pronto` só com os 4 critérios (escopo delimitado, aceite verificável, impactos/dependências mapeados, sem ambiguidade bloqueante); ciclo completo: branch→`Em progresso`, PR→`Em review`, merge→`Feito`. Fonte: AGENTS.md "Regra de Fluxo do Board". Evidência: correção do usuário na sessão T1 F2b; AGENTS.md + skills `feature-factory`/`ship-feature` atualizados; board refletido (T1→Em review, T2–T19→Backlog).
+
+# L-070 · 2026-12-07 · venv recriado no WSL sem dependências dev
+Gatilho/Erro: primeiro `uv run pytest` da sessão falhou com "Failed to spawn: pytest" — o `.venv` recriado no WSL estava sem dependências dev. Regra: quando o handoff disser que o venv foi recriado, rodar `uv sync --extra dev` ANTES do primeiro gate; se "Failed to spawn" aparecer, é venv incompleto, não código. Evidência: gate web 163 passed após `uv sync --extra dev` (sessão T1 F2b, PR #108).
+
 # L-069 · 2026-12-05 · definição de roadmap a partir de docs obsoletos
 Gatilho/Erro: declarei "próximo épico: F2 (HITL)" com base em ROADMAP/STATE desatualizados há 3 meses — a F2 já estava entregue (v0.3.0, PR #61, T1–T12 ✅, código `correcoes/` em produção); só descobri ao explorar o código para explicar. Regra: ANTES de definir próximo épico/estado do projeto, verificar o código e o histórico git (release tags, specs `[x]`, módulos existentes) — docs de planejamento podem estar obsoletos; conferir `git log -- <área>` e a existência real dos artefatos. Evidência: correção registrada em `b7f32db` (STATE.md/ROADMAP.md/CONTEXT.md retificados).
 

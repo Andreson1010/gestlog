@@ -182,6 +182,37 @@ task — nunca uma branch longa com force-push.
 - **Sem reescrever branch compartilhada**: nada de `force-push` em `main` ou na
   integração; corrigir com commits novos.
 
+### Regra de Fluxo do Board: Backlog antes de Pronto (sem atalhos)
+
+Aplica-se ao GitHub Projects (kanban `Backlog | Pronto | Em progresso |
+Em review | Feito`). Fonte única da regra; os skills (`feature-factory`,
+`ship-feature`) seguem-na.
+
+- **Proibido pular o Backlog:** nenhuma ideia bruta, demanda nova, quebra de
+  task ou item verificado no repositório pode ir direto para **Pronto**.
+  Todo item novo entra primeiro em **Backlog**.
+- **Verificação no repositório não equivale a "Pronto":** inspecionar arquivos,
+  rotas, migrações ou testes ajuda a refinar o contexto, mas não habilita
+  automaticamente a criação de branch ou PR.
+- **Critérios para sair do Backlog e ir para Pronto:**
+  1. Escopo objetivo e delimitado (o que entra e o que fica de fora).
+  2. Problema/resultado esperado claro e critério de aceite verificável.
+  3. Arquivos/módulos impactados e dependências mapeadas (incluindo
+     paralelismo, quando aplicável).
+  4. Sem ambiguidade bloqueante — dúvidas críticas resolvidas ou registradas.
+- **Ciclo completo de status:** `Backlog` → *(4 critérios)* `Pronto` →
+  *(branch da task criada)* `Em progresso` → *(PR aberto)* `Em review` →
+  *(merge, `Fixes #N`)* `Feito`.
+- **Comportamento obrigatório do agente:** ao propor ou estruturar novas
+  tasks/issues, mantenha o estado inicial em **Backlog** e apresente o resumo
+  da definição (os 4 critérios) antes de promover qualquer item para **Pronto**.
+- Board é visão, repo é a fonte de verdade (`tasks.md` comanda).
+- **Atenção ao `Fixes #N`:** ele só fecha a issue quando o PR é mergeado na
+  branch **default** (`main`). Nos PRs de task contra a branch de integração,
+  feche a issue manualmente no merge — o status `Feito` no board vem do
+  workflow "Item closed" no fechamento da issue (o `Fixes #N` do PR de release
+  para `main` fecha o que sobrar).
+
 ## Fluxo de Code Review
 
 Dois momentos de revisão, em papéis distintos:
