@@ -117,9 +117,12 @@ REPL nunca recebe tool de ação (decisão 6).
 
 **Done when**:
 
-- [ ] Nenhum `TOOLS` contém tool de ação; docstring aponta o uso exclusivo do REPL
-- [ ] Teste de contrato: `TOOLS` de cada domínio ⊆ conjunto read-only
-- [ ] Gate check passes: `uv run pytest tests/test_tools.py --no-cov -q`
+- [x] Nenhum `TOOLS` contém tool de ação; docstring aponta o uso exclusivo do REPL
+      (decisão 6/F2B-26 em `tools/{inventory,suppliers,transport}.py` e `tools/__init__.py`)
+- [x] Teste de contrato: `TOOLS` de cada domínio ⊆ conjunto read-only
+      (`test_contrato_mock_tools_sem_tool_de_acao`, disjunto das 9 do AD-010)
+- [x] Gate check passes: `uv run pytest tests/test_tools.py --no-cov -q`
+      (174 passed com tests/agents + acceptance; full 695 passed, 99,08%)
 
 **Tests**: unit
 **Gate**: quick + full antes do PR

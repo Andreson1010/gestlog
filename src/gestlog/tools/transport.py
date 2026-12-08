@@ -7,8 +7,9 @@ individualizar os dados entre clientes do SaaS. ``calcular_frete`` e
 tarifas) e são reaproveitados tanto pelo mock quanto pela fábrica.
 
 ``build_transport_tools`` prende o repositório e a empresa no closure,
-preservando as assinaturas das tools. ``TOOLS`` (mock determinístico) permanece
-como fallback do REPL (``cli.py``); o Copilot Service injeta esta fábrica por
+preservando as assinaturas das tools. ``TOOLS`` (mock determinístico) é
+exclusivo do REPL read-only (``cli.py``; decisão 6/F2B-26): nenhuma tool de
+ação do AD-010 entra nele. O Copilot Service injeta esta fábrica por
 requisição (T17).
 """
 
