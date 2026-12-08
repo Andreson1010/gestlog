@@ -1,4 +1,9 @@
-"""Ferramentas de domínio expostas aos agentes especialistas."""
+"""Ferramentas de domínio expostas aos agentes especialistas.
+
+Os ``TOOLS`` reexportados são os mocks determinísticos, exclusivos do REPL
+read-only (``cli.py``; decisão 6/F2B-26): nenhuma tool de ação do AD-010 entra
+neles — tools de ação do copiloto web vêm das fábricas por tenant (T6–T8).
+"""
 
 from __future__ import annotations
 

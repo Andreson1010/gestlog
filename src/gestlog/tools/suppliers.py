@@ -5,8 +5,9 @@ filtrando sempre pelo ``empresa_id`` para individualizar os dados entre clientes
 do SaaS. ``build_supplier_tools`` prende o repositório e a empresa no closure,
 preservando as assinaturas das tools (``categoria``, ``fornecedor_id``).
 
-``TOOLS`` (mock determinístico) permanece como fallback do REPL (``cli.py``);
-o Copilot Service injeta esta fábrica por requisição (T17).
+``TOOLS`` (mock determinístico) é exclusivo do REPL read-only (``cli.py``;
+decisão 6/F2B-26): nenhuma tool de ação do AD-010 entra nele. O Copilot Service
+injeta esta fábrica por requisição (T17).
 """
 
 from __future__ import annotations

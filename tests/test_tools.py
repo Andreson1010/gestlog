@@ -5,6 +5,12 @@ from __future__ import annotations
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
+from gestlog.tools import (
+    COMMON_TOOLS,
+    INVENTORY_TOOLS,
+    SUPPLIER_TOOLS,
+    TRANSPORT_TOOLS,
+)
 from gestlog.tools.common import enviar_resposta_logistica
 from gestlog.tools.inventory import (
     build_inventory_tools,
@@ -411,3 +417,47 @@ def test_transport_factory_mantem_calculo() -> None:
     assert "Prazo" in tools["consultar_prazo"].invoke(
         {"origem": "Sao Paulo", "destino": "Salvador"}
     )
+
+
+TOOLS_ACAO_AD010 = {
+    "gerenciar_inventario",
+    "gerenciar_qualidade",
+    "escalar_operacoes",
+    "organizar_envio",
+    "coordenar_operacoes",
+    "gerenciar_manuseio_especial",
+    "processar_devolucoes",
+    "gerenciar_disrupcoes",
+    "regularizar_fornecedor",
+}
+
+READ_ONLY_MOCK = {
+    "consultar_estoque",
+    "calcular_reposicao",
+    "listar_movimentacoes",
+    "calcular_frete",
+    "consultar_prazo",
+    "rastrear_entrega",
+    "listar_fornecedores",
+    "consultar_fornecedor",
+    "avaliar_desempenho",
+    "enviar_resposta_logistica",
+}
+
+
+def test_contrato_mock_tools_sem_tool_de_acao() -> None:
+    """Os mocks ``TOOLS`` do REPL ficam dentro do conjunto read-only (F2B-26)."""
+    por_dominio = {
+        "estoque": INVENTORY_TOOLS,
+        "transporte": TRANSPORT_TOOLS,
+        "fornecedores": SUPPLIER_TOOLS,
+        "comum": COMMON_TOOLS,
+    }
+    uniao: set[str] = set()
+
+    for dominio, tools in por_dominio.items():
+        nomes = {tool.name for tool in tools}
+        assert nomes <= READ_ONLY_MOCK, dominio
+        assert not nomes & TOOLS_ACAO_AD010, dominio
+        uniao |= nomes
+    assert uniao == READ_ONLY_MOCK
