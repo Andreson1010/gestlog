@@ -79,9 +79,12 @@ materialização).
 **Target:** toda ação dos especialistas vira sugestão aprovável; escrita só
 após decisão humana com trilha.
 **Plan:** na integração `feat/f2b-tools-escrita`, com arranque embutido
-(gate de spec no `spec-writer` + subagente `outcome-verifier` + dívidas
-técnico `UniqueConstraint(empresa_id, user_id)`, `get_sync_session`,
-mock `TOOLS` do REPL).
+(gate de spec no `spec-writer` + subagente `outcome-verifier`). Dívidas
+técnicas do arranque — todas quitadas na Phase 1: constraint
+`uq_conversation_empresa_user` já existente em modelo+migração
+(registro F2b/T4, 2026-12-08), `get_sync_session` movida para
+`web/deps.py` (T1, PR #108) e mocks `TOOLS` escopados ao REPL
+read-only (T3, decisão 6, PR #111).
 **Catálogo final de tools: a validar com o usuário antes do spec (AD-010).**
 
 ---
