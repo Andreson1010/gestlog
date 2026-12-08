@@ -141,8 +141,8 @@ a constraint **já existe** em modelo+migração; só o registro fica.
 
 **Done when**:
 
-- [ ] STATE/ROADMAP refletem a quitação (sem reabrir decisão)
-- [ ] Nenhuma mudança de código
+- [x] STATE/ROADMAP refletem a quitação (sem reabrir decisão)
+- [x] Nenhuma mudança de código
 
 **Tests**: none (documentação)
 **Gate**: none (docs) — full no PR de fechamento

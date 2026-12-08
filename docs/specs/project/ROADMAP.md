@@ -70,7 +70,7 @@ integrações de API, alertas.
 
 ---
 
-## F2b — Tools de escrita HITL (AD-010) — PRÓXIMO ÉPICO
+## F2b — Tools de escrita HITL (AD-010) — EM EXECUÇÃO
 
 **Goal:** o copiloto passa a disparar as demais tools de ação do inventário
 AD-010 (estoque, transporte, fornecedores), sempre com aprovação humana

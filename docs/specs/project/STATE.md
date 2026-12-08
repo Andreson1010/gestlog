@@ -13,9 +13,8 @@ grafo, decisão/execução/web). Antes da F2b: F1 (`v0.1.0`), UI overhaul
 **Sequência de épicos acordada (2026-12-05):** F2b (tools de escrita HITL,
 AD-010) → F2c (envio externo de `enviar_resposta_logistica`) → F3 (conectores
 de API) → F4 (alertas proativos). Board GitHub Projects (Project #4) em
-operação com Board Sync (issues na ordem do plano + links `Blocked by`;
-regra "Backlog antes de Pronto" — AGENTS.md). Histórico do épico em
-`.opencode/CONTEXT.md`.
+operação com Board Sync (issues na ordem do plano + links `Blocked by`).
+Histórico do épico em `.opencode/CONTEXT.md`.
 
 ---
 
