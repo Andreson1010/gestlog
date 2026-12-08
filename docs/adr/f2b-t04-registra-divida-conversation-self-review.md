@@ -1,4 +1,4 @@
-# ADR: f2b-t04-registra-divida-conversation — self-review
+# ADR: f2b-t04-registra-divida-conversation
 
 ## 1. Contexto & Objetivo
 
@@ -14,8 +14,9 @@ e migração (`alembic/versions/f4d5e6f7a8b9_uq_conversation_empresa_user.py`,
 Faltava apenas o registro documental de que a dívida está encerrada — e é isso,
 exclusivamente, que a T4 (F2B-28) entrega: um commit documental sobre
 `docs/specs/project/STATE.md` e `docs/specs/project/ROADMAP.md`, sem tocar uma
-linha de código (verificado: `git diff feat/f2b-tools-escrita..HEAD` altera só
-os dois documentos).
+linha de código (verificado: `git show --stat 5c37239` altera só os dois
+documentos; o range completo do PR inclui também `tasks.md` e esta ADR —
+4 arquivos `.md`, nenhum código).
 
 O objetivo do self-review aqui não é o de costume — não há função, teste ou
 dependência nova a julgar. É a **verificação de fatos**: cada afirmação do
