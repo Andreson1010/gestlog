@@ -45,3 +45,6 @@ matriz de dialetos (é o que o job `postgres` do CI faz); sem ela, em SQLite —
 `docs/specs/codebase/TESTING.md`.
 
 Consulte `AGENTS.md` para a arquitetura do grafo e as convenções do projeto.
+
+[![Ask DeepWiki](https://img.shields.io/badge/Ask_DeepWiki-20232A?style=flat&logo=bookstack&logoColor=white)](https://deepwiki.com/Andreson1010/gestlog)
+
