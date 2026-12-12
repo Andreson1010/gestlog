@@ -1,140 +1,153 @@
-# Contexto da Sessão — board GitHub Projects + roadmap F2b→F2c→F3→F4 + story da F2b
+# Contexto da Sessão — F2b Phase 1 concluída (T1–T4)
 
-> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-05.
-> Branch: `main` · HEAD: `f2e64be` · working copy: 2 `??` (ver "WIP local").
+> Handoff persistente. `/end` grava, `/start` lê. Última atualização: 2026-12-08.
+> Branch: `feat/f2b-tools-escrita` · HEAD: `2e862c8` · working copy: limpa (1 arquivo WIP — ver abaixo).
 
 ## Estado atual
 
 - **gestlog**: multiagente LangGraph + FastAPI/Jinja/HTMX/SSE + Postgres
-  (`empresa_id`) + FastAPI Users. Versão 0.5.0. Suite 693 passed, 99,08%
-  (estado da v0.5.0; código não tocado nesta sessão — nenhum gate rodado
-  porque nada de src/ mudou).
-- **Histórico de releases**: v0.1.0 F1 · v0.2.0 UI · **v0.3.0 F2 HITL (correções
-  de cadastro, `correcoes/` em produção)** · v0.4.0 relatórios · v0.5.0
-  seguranca-sweep. **A F2 JÁ FOI ENTREGUE** — descoberta/correção desta sessão.
-- **Board GitHub Projects (Project #4) OPERACIONAL**:
-  https://github.com/users/Andreson1010/projects/4 — colunas `Backlog | Pronto |
-  Em progresso | Em review | Feito` (via GraphQL), linkado ao repo, workflow
-  "Item closed" → `Feito` ativado na UI pelo usuário, cartão de treino apagado.
-  Escopo `project,read:project` concedido no `gh` do host.
-- **Sequência de épicos acordada**: **F2b (tools de escrita HITL, AD-010) →
-  F2c (envio externo) → F3 (conectores) → F4 (alertas)** — ROADMAP.md
-  atualizado, M2 marcado [ENTREGUE].
-- **F2b em andamento — Checkpoints 1 e 2 FECHADOS (2026-12-07)**: researcher ✅ +
-  story-writer ✅ + **story APROVADA com as 7 decisões** (gravadas em
-  `story.md`) + spec-writer ✅ (**spec.md 28 requisitos / design.md /
-  tasks.md 19 tasks em 5 fases; gate de rastreabilidade PASS**) + **spec
-  APROVADA pelo usuário (Checkpoint 2)**. Semântica por tool aprovada:
-  mutação de dado = gerenciar_inventario/qualidade, organizar_envio,
-  gerenciar_manuseio_especial, processar_devolucoes, regularizar_fornecedor;
-  evento operacional = escalar/coordenar_operacoes, gerenciar_disrupcoes.
-  **Próximo: builders (backend-builder primeiro).**
+  (`empresa_id`) + FastAPI Users. Suite **695 passed, 3 skipped, 99,08%**
+  (WSL2, gates verdes nesta sessão).
+- **Épico F2b (tools de escrita HITL, AD-010) — Phase 1 COMPLETA** (T1–T4
+  mergeadas na integração; issues #89–#92 fechadas; board T1–T4 = `Feito`):
+  - T1 `get_sync_session` → `web/deps.py` — PR #108 (merge 2026-12-07);
+  - T2 migração `origem`/`ferramenta`/`parametros` em `item_correcao`
+    (`78fa1d59498d`; índice de dedup avaliado e NÃO criado — decisão 5) —
+    PR #109 (merge 2026-12-08);
+  - T3 mocks `TOOLS` escopados ao REPL read-only (decisão 6/F2B-26, teste de
+    contrato com as 9 tools de ação do AD-010) — PR #111 (merge 2026-12-08);
+  - T4 registro documental da quitação de dívidas (STATE/ROADMAP) —
+    PR #112 (merge 2026-12-08).
+- **Board GitHub Projects (Project #4)**: T1–T4 `Feito`, T5–T19 `Backlog`;
+  workflow "Item closed" → `Feito` funcionando (issue fechada manualmente após
+  merge, pois o PR vai contra a branch de integração).
+- **`main` = `8ffba46`** (PR #110 — chore de memória de sessão: regra de fluxo
+  do board no AGENTS.md, lições L-070..L-073, guia de segurança). `main` NÃO
+  tem os 4 commits de task (estão na integração; PR de release no fim).
+- Toda task passou por: self-review (`developer-self-reviewer` + ADR em
+  `docs/adr/f2b-tXX-*-self-review.md`) → PR → code review independente
+  (`code-reviewer-agent`, APPROVE com Lows corrigidos no mesmo PR) →
+  squash-merge → issue fechada manualmente.
 
 ## O que foi feito nesta sessão
 
-- **Segurança (L-068)**: SKILL.md da `ship-feature` limpo de artefatos de
-  conversão (restou baseline de segurança) + LESSONS.md commitados `9de57fe`.
-- **Decisão (b) fechada**: NÃO instalar skills do `harness-engineering` —
-  plataforma genérica duplica o pipeline próprio; skills amarradas ao CLI/MCP
-  `.harness/` seriam mortas (`f2f08f8`).
-- **Correção de registro (L-069)**: "próximo épico F2" estava errado — F2 já
-  entregue em v0.3.0; STATE.md/ROADMAP.md/CONTEXT.md retificados (`b7f32db`).
-- **Board**: ADR `docs/adr/board-github-projects-kanban.md` + skills integradas
-  (`feature-factory` Board Sync com ordenação do plano + links `Blocked by` do
-  DAG; `ship-feature` exige `Fixes #N` no PR) — commits `9726788`, `1853388`,
-  `fafed40`, `ccc5d82`. Board criado/configurado; usuário fez o setup da UI.
-- **4 branches locais antigas apagadas** (squash-mergadas; `-D` por causa do
-  squash).
-- **Sequência de épicos** registrada em ROADMAP/STATE (`8d5c5a6`).
-- **F2b iniciado**: researcher + story-writer rodados; story salva como
-  rascunho NÃO commitado (Checkpoint 1).
+- **Retomada pós-desligamento acidental (2026-12-07)**: sessão de ontem
+  terminou no meio da T2; recuperei estado (commit 759f540 já pushado, PR
+  pendente) e concluí T2 de ponta a ponta.
+- **T2**: gates (17 passed/1 skipped migrações; full 694; black/ruff verdes) +
+  self-review (3 minors corrigidos, lição L-073) + PR #109 + review
+  independente (4 LOW corrigidos) + merge + issue #90 fechada.
+- **T3**: implementação (docstrings decisão 6/F2B-26 em
+  `tools/{inventory,suppliers,transport,__init__}.py` + teste de contrato em
+  `tests/test_tools.py` com `READ_ONLY_MOCK` e `TOOLS_ACAO_AD010`) + self-review
+  (contrato fortalecido: união == universo de 10 nomes) + PR #111 + review
+  (1 LOW: docstring `__init__.py` qualificada) + merge + issue #91 fechada.
+- **T4**: docs-only (STATE.md cabeçalho F2b em execução + dívidas quitadas com
+  evidência; ROADMAP.md seção F2b "EM EXECUÇÃO") + self-review de fatos (3
+  minors) + PR #112 + review (1 MEDIUM: `695 passed` não pertencia ao release
+  v0.5.0, que entregou 693 — corrigido; 3 LOW) + merge + issue #92 fechada.
+- **Chore #110 mergeado em `main`**: regra "Backlog antes de Pronto" no
+  AGENTS.md, skills atualizados, guia de segurança commitado, L-070..L-072.
+- **venv reconstruído** no WSL (`rm -rf .venv && uv sync --extra dev`) — o
+  `uv run` do Windows deixou o `.venv` inválido (`.venv\lib64`); recorrência
+  da L-070 registrada com a causa raiz.
+- **Achado**: o código da T3 de ontem foi PERDIDO no desligamento (a lição
+  L-070 sobreviveu, o código não) — T3 refeita do zero nesta sessão.
 
 ## Decisões e regras (não esquecer)
 
-- **L-069 (nova)**: antes de definir próximo épico/estado, verificar código e
-  histórico git — docs de planejamento podem estar obsoletos por meses.
-- Gate local: WSL2; `make` não existe no WSL; `rg`/heredoc não existem no pwsh.
-- Linters não medem teto de linhas — medir por AST após QUALQUER edição (L-066).
-- `git reset --hard` é DENY (L-043); editar via Read/Edit/Write, nunca cmdlets
-  de conteúdo pwsh (L-050); tool call fake tem `{"name","args","id","type"}` (L-054).
-- **Regra de Fluxo do Board (L-071)**: todo item novo entra em `Backlog`;
-  promoção a `Pronto` só com os 4 critérios do AGENTS.md; ciclo completo
-  branch→`Em progresso`, PR→`Em review`, merge→`Feito` (`Fixes #N` + workflow
-  "Item closed"). Board é visão, repo é a fonte de verdade.
-- Checkbox `[x]` só com código escrito E gate verde (L-044/45).
+- **Regra de Fluxo do Board (AGENTS.md, PR #110)**: item novo entra em
+  `Backlog`; `Pronto` só com os 4 critérios; ciclo completo
+  branch→`Em progresso`, PR→`Em review`, merge→`Feito`. Board é visão,
+  `tasks.md` comanda.
+- `Fixes #N` não fecha issue em PR contra branch de integração — fechar
+  manualmente após o merge (o workflow "Item closed" move o card).
+- Gate local: WSL2 (`wsl -d Ubuntu -e bash -lc "cd /mnt/c/... && uv run ..."`);
+  ao retomar sessão, `uv sync --extra dev` ANTES do primeiro gate (L-070);
+  NUNCA rode `uv run` pelo Windows neste repo (quebra o `.venv`).
+- Testes de migração: 1 asserção por coluna em `upgrade` E `downgrade` (L-037);
+  semeadura no PAI da revisão para provar backfill (L-052/L-060).
+- SQL bruto (`text()`) não aplica processor do SQLAlchemy: JSON volta `dict`
+  no Postgres, `str` no SQLite — anotações de teste verdadeiras para os dois
+  dialetos (L-073).
+- Checkbox `[x]` só com código escrito E gate verde (L-044/45, recorrência
+  hoje no item "Calibrar KPIs" — revertido).
+- `tasks.md` e testes no mesmo PR da task; ADR de self-review junto;
+  lições/LESSONS NÃO entram no PR de task (ficam para chore de sessão).
 
 ## Próximos passos / bloqueios
 
-1. **F2b — execução**: builders sobre a spec aprovada
-   (`docs/specs/features/f2b-tools-escrita/{spec,design,tasks}.md`).
-   Backend-builder primeiro, depois frontend-builder. Fluxo do épico:
-   branch de integração + PR por task (AGENTS.md "Fluxo da feature").
-   - **Board Sync FEITO (2026-12-07)**: issues #89–#107 no Project 4 (T1..T19),
-     ordem do plano (T1 no topo), **T1 em `Feito`** (PR #108 mergeado,
-     self-review ✅ + code review independente APROVADO, issue #89 fechada),
-     **T2–T19 em `Backlog`** (regra L-071 — nunca direto em `Pronto`),
-     41 links `Blocked by` do DAG.
-     Mapa task→issue: T1 #89 · T2 #90 · T3 #91 · T4 #92 · T5 #93 · T6 #94 ·
-     T7 #95 · T8 #96 · T9 #97 · T10 #98 · T11 #99 · T12 #100 · T13 #101 ·
-     T14 #102 · T15 #103 · T16 #104 · T17 #105 · T18 #106 · T19 #107.
-     **`Fixes #N` só fecha issue no PR para `main`** — nos PRs de task
-     (integração), fechar a issue manualmente no merge; `Feito` vem do
-     workflow "Item closed".
-   - Branch de integração: `feat/f2b-tools-escrita` (de `main`).
-- Arranque embutido do épico (acordado): gate de spec no `spec-writer` +
-  subagente `outcome-verifier` + dívidas (`get_sync_session` → `web/deps.py`,
-  mocks `TOOLS` dos módulos; a constraint de `conversation` já existe em
-  modelo+migração, quitar o registro).
-2. **Pendências menores do usuário**: (a) `bash "*": "ask"` → `deny` no
-   `opencode.json`; (b) branches REMOTAS antigas (podar?).
-3. Ensino GitHub Projects: usuário fez o treino do board (aula dada no chat;
-   workspace de lessons persistente NÃO criado — opcional).
+1. **T5 — registro declarativo de materialização** (`src/gestlog/correcoes/
+   materiaizacao.py`): `ClasseEfeito` (Literal), `DeclaracaoTool` (frozen
+   dataclass: `ferramenta`, `dominio`, `classe`, `campos_alvo`, chave natural),
+   `CATALOGO_ACAO` com as 9 declarações do design, `declaracao(ferramenta)`.
+   Spec: `tasks.md:153-190`; design: seção 4 + tabela de semântica por tool
+   (`spec.md:204-216`).
+2. Depois: T6–T8 fábricas de tools de ação (estoque/transporte/fornecedores,
+   **parallel OK**) → Phase 3 T9–T12 (captura no grafo) → Phase 4 T13–T15
+   (executor/fila web/guardas) → Phase 5 T16–T19 (contrato, E2E P1/P2, gate
+   final + release).
+3. Dívida pré-existente registrada nas ADRs de T3: `build_inventory_tools`
+   (~96 linhas) e `build_supplier_tools` (~67) acima do teto de 50 — task de
+   refactor própria, fora da F2b.
+4. Pendências menores do usuário (de sessões anteriores, não verificadas):
+   `bash "*": "ask"` → `deny` no `opencode.json`; poda de branches remotas.
 
 ## WIP local (não commitado)
 
-- `?? docs/specs/features/f2b-tools-escrita/`: story.md da F2b (rascunho do
-  Checkpoint 1 — comita só após aprovação, no PR da primeira task do épico).
-- `?? docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md`: guia de segurança
-  convertido do PDF (não rastreado de propósito, decisão do autor).
-- `.agents/skills/`, `skills-lock.json`, `.playwright-mcp/`: ignorados.
+- `.opencode/LESSONS.md` — consolidado nesta sessão (base = versão da `main`
+  via #110 + recorrência da L-044/45 em 2026-12-08; podado ao teto). Commitar
+  na próxima sessão via chore PR para `main` (NÃO direto; NÃO incluir em PR de
+  task).
+- Nada mais — working tree limpa em `feat/f2b-tools-escrita` (HEAD `2e862c8`,
+  em par com `origin/feat/f2b-tools-escrita`).
 
 ## Artefatos do graphify
 
-- **Graphify indisponível** — MCP removido da config no PR #78. Números de
-  nós/arestas/comunidades: **não verificado** (ferramenta não presente).
-- Substituto em uso: codegraph (usado nesta sessão para mapear o fluxo do
-  copiloto, HITL da F2 e ferramentas).
+- **Graphify indisponível** — MCP removido da config no PR #78 (sem
+  `graphify_*` acessível nesta sessão). Números de nós/arestas/comunidades:
+  **não verificado**.
+- Substituto em uso: codegraph (`codegraph_explore` — usado para mapear
+  `TOOLS`/fábricas/fornecedores do épicos F1/F2b nesta sessão).
 - `graphify-out/` LOCAL é ignorado por design — não remover do `.gitignore`.
 
 ## Documentos de projeto relevantes
 
-- **Mudaram nesta sessão**: `docs/specs/project/{ROADMAP,STATE}.md`
-  (sequência F2b→F2c→F3→F4; M2 entregue); `docs/adr/board-github-projects-
-  kanban.md` (novo); `.opencode/skills/{ship-feature,feature-factory}/SKILL.md`
-  (baseline de segurança + Board Sync + `Fixes #N`); `.opencode/LESSONS.md`
-  (L-069 no topo); `.opencode/CONTEXT.md` (este arquivo).
-- **Novo (rascunho)**: `docs/specs/features/f2b-tools-escrita/story.md`.
-- **Referência para a F2b**: `docs/specs/features/f1-mvp/design.md:166-234`
-  (catálogo AD-010), `docs/specs/features/f2-hitl/{spec,design,tasks}.md`
-  (infra HITL entregue), `src/gestlog/correcoes/servico.py`.
-- **Intocados**: `AGENTS.md`, `README.md`, `Makefile`, `docs/business/`
-  (apenas o ?? acima).
+- **Mudaram nesta sessão** (via PRs #109/#111/#112, já na integração):
+  `docs/specs/features/f2b-tools-escrita/tasks.md` (T2–T4 `[x]`),
+  `docs/specs/project/{STATE,ROADMAP}.md` (F2b EM EXECUÇÃO, dívidas quitadas),
+  `alembic/versions/78fa1d59498d_*.py` (novo), `src/gestlog/db/models.py`,
+  `tests/test_migrations_acoes.py` (novo), `tests/test_tools.py`,
+  `src/gestlog/tools/{__init__,inventory,suppliers,transport}.py`,
+  `docs/adr/f2b-t0{2,3,4}-*-self-review.md` (novos).
+- **Mudaram via #110 (main)**: `AGENTS.md` (Regra de Fluxo do Board),
+  `.opencode/skills/{feature-factory,ship-feature}/SKILL.md`,
+  `docs/business/KipperDev-Guia-Seguranca-Vibe-Coding.md` (novo),
+  `.opencode/LESSONS.md`, `.opencode/CONTEXT.md`.
+- **Referência para T5–T8**: `docs/specs/features/f2b-tools-escrita/{design,spec}.md`
+  (catálogo 9 tools: `spec.md:204-212`; semântica por tool: decisão 2;
+  fábricas: design seção 4), `src/gestlog/correcoes/servico.py` (F2),
+  `src/gestlog/copilot/service.py` (`tools_por_dominio`).
+- **Intocados**: `README.md`, `Makefile`, `pyproject.toml`.
 
 ---
 
 # Histórico (sessões anteriores, resumido)
 
-- **2026-12-05 (security baseline)**: L-068 gravada; baseline de segurança no
-  `ship-feature` (commit `9de57fe`).
+- **2026-12-07 (handoff + arranque F2b)**: board configurado pelo usuário;
+  sequência F2b→F2c→F3→F4 (L-069); story da F2b aprovada (Checkpoint 1/2
+  fechados); T1 concluída (PR #108, issue #89); L-069..L-071.
+- **2026-12-05 (security baseline)**: L-068 gravada; baseline no
+  `ship-feature` (`9de57fe`).
 - **2026-12-04 (release v0.5.0)**: épico seguranca-sweep fechado (PRs #78–#88,
-  tag `v0.5.0`); L-066/L-067.
+  tag `v0.5.0`; 693 passed); L-066/L-067.
 - **2026-12-03 (harness)**: MCP playwright removido; chrome-devtools restrito
   por agente; L-065.
-- **2026-11/12 (épico T4-T6 + ACEITA)**: PRs #84–#87; aceitação do turno seguro;
-  L-059..L-066.
+- **2026-11/12 (épico T4-T6 + ACEITA)**: PRs #84–#87; aceitação do turno
+  seguro; L-059..L-066.
 - **2026-11-06 (D1–D7)**: PRs #78/#79/#80; L-045..L-050.
 - **2026-10-26/22**: allowlist do revisor (#77); débito Postgres no CI (#74);
   L-038..L-043.
 - **2026-09-30**: relatórios operacionais (#66) + release v0.4.0 (#67).
-- **2026-09-27**: **release F2 HITL v0.3.0 (PR #61)** — epic já fechado.
+- **2026-09-27**: release F2 HITL v0.3.0 (PR #61) — épico fechado.
 - **2026-09-18**: F1 completa (34/34) + release v0.1.0; L-029..L-037.
