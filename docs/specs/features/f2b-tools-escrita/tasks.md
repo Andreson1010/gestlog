@@ -163,10 +163,12 @@ erro de domínio para ferramenta fora do catálogo.
 
 **Done when**:
 
-- [ ] 9 declarações (3 estoque, 5 transporte, 1 fornecedores) batem com a tabela do design
-- [ ] `declaracao()` lança erro de domínio para ferramenta desconhecida
-- [ ] Função dentro do teto de 50 linhas (medir por AST — L-066)
-- [ ] Gate check passes: `uv run pytest tests/correcoes/test_materiaizacao.py --no-cov -q`
+- [x] 9 declarações (3 estoque, 5 transporte, 1 fornecedores) batem com a tabela do design
+- [x] `declaracao()` lança erro de domínio para ferramenta desconhecida
+      (`FerramentaDesconhecida(KeyError)`)
+- [x] Função dentro do teto de 50 linhas (medir por AST — L-066)
+- [x] Gate check passes: `uv run pytest tests/correcoes/test_materiaizacao.py --no-cov -q`
+      (43 passed; ruff + black verdes)
 
 **Tests**: unit
 **Gate**: quick
