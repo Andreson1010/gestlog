@@ -71,7 +71,7 @@ def test_declaracao_bate_com_a_tabela_do_design(
         ("regularizar_fornecedor", "Supplier", "fornecedor_id"),
     ],
 )
-def test_declaracao_carry_a_chave_natural_do_alvo(
+def test_declaracao_traz_a_chave_natural_do_alvo(
     ferramenta: str, alvo: str, chave: str | None
 ) -> None:
     d = declaracao(ferramenta)
