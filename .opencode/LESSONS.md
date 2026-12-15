@@ -2,6 +2,12 @@
 
 > Só erro real, já corrigido e observado; mais recente no topo. Formato detalhado em AGENTS.md ("Loop de auto-melhoria").
 
+# L-071 · 2026-12-15 · linha assinatura >88 estoura E501 no gate
+Gatilho/Erro: escrevi assinatura de teste parametrizado com 90 chars — ruff E501 deixou o gate vermelho e o "check rápido" virou round-trip na WSL. Regra: ao criar assinaturas longas (params: tuple[str, ...] + nome longo em pt-br), quebrar em parênteses de cara, não esperar o lint apontar. Evidência: gate E501 → wrap manual → 44 passed verde (`tests/correcoes/test_materiaizacao.py`).
+
+# L-070 · 2026-12-15 · "polimento" de diretiva type:ignore quebrou o gate
+Gatilho/Erro: no self-review da T5 troquei `d.classe = "so_trilha"  # type: ignore[misc]` por `setattr(d, "classe", ...)` para eliminar um comentário fora de docstring — ruff B010 recusou o setattr com atributo constante e o gate ficou vermelho. Regra: diretivas de tooling (`# type: ignore`) não são comentários de prosa e têm exceção implícita na regra "sem comentários fora de docstrings"; antes de "limpar" uma diretiva, verificar qual linter a exige (B010 proíbe setattr constante) e rodar o gate por cima do polimento. Evidência: gate B010 → revertido para atribuição + diretiva, 43 passed verde em `tests/correcoes/test_materiaizacao.py`.
+
 # L-069 · 2026-12-05 · definição de roadmap a partir de docs obsoletos
 Gatilho/Erro: declarei "próximo épico: F2 (HITL)" com base em ROADMAP/STATE desatualizados há 3 meses — a F2 já estava entregue (v0.3.0, PR #61, T1–T12 ✅, código `correcoes/` em produção); só descobri ao explorar o código para explicar. Regra: ANTES de definir próximo épico/estado do projeto, verificar o código e o histórico git (release tags, specs `[x]`, módulos existentes) — docs de planejamento podem estar obsoletos; conferir `git log -- <área>` e a existência real dos artefatos. Evidência: correção registrada em `b7f32db` (STATE.md/ROADMAP.md/CONTEXT.md retificados).
 
