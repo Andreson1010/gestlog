@@ -12,7 +12,7 @@ from gestlog.correcoes.materiaizacao import (
     declaracao,
 )
 
-NOMES_CANONICOS = {
+NOMES_CANONICOS = (
     "gerenciar_inventario",
     "gerenciar_qualidade",
     "escalar_operacoes",
@@ -22,12 +22,23 @@ NOMES_CANONICOS = {
     "processar_devolucoes",
     "gerenciar_disrupcoes",
     "regularizar_fornecedor",
+)
+
+EXECUTORES_PERMITIDOS = {
+    "StockRepository.upsert",
+    "TransportRepository.upsert",
+    "SupplierRepository.upsert",
+    "evento_operacional",
 }
 
 
 def test_catalogo_declara_as_nove_tools_do_ad010() -> None:
     assert len(CATALOGO_ACAO) == 9
-    assert {d.ferramenta for d in CATALOGO_ACAO} == NOMES_CANONICOS
+    assert {d.ferramenta for d in CATALOGO_ACAO} == set(NOMES_CANONICOS)
+
+
+def test_catalogo_segue_a_ordem_canonica_do_design() -> None:
+    assert tuple(d.ferramenta for d in CATALOGO_ACAO) == NOMES_CANONICOS
 
 
 def test_catalogo_nao_tem_ferramenta_repetida() -> None:
@@ -143,5 +154,6 @@ def test_nenhuma_declaracao_usa_classe_so_trilha() -> None:
 
 
 def test_fronteira_f2c_nenhuma_declaracao_de_envio_externo() -> None:
-    assert "enviar_resposta_logistica" not in NOMES_CANONICOS
-    assert all("externo" not in d.executor for d in CATALOGO_ACAO)
+    ferramentas = {d.ferramenta for d in CATALOGO_ACAO}
+    assert "enviar_resposta_logistica" not in ferramentas
+    assert {d.executor for d in CATALOGO_ACAO} <= EXECUTORES_PERMITIDOS
